@@ -59,9 +59,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.7.0/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.7.1/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.7.0/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.7.1/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
@@ -142,6 +142,24 @@ The effect is applied to `.nv-panel`, never to `.nv-panel-inner`. A Webflow
 component in that slot is animated by being carried, so swapping it in the
 Editor inherits the crossfade for free, and the height still measures off the
 live content.
+
+### Leaving the mega-menu
+
+An open panel closes when the pointer lands on anything in the bar that is not
+a panel head — **Pricing**, the **logo**, **Login**, **Book a Demo**, the space
+between them — not just when it leaves the navbar altogether. Hovering one of
+those is a decision to leave the menu, and holding the last head's panel open
+underneath reads as a bug.
+
+The close is scheduled on the same timer as the open, at `HOVER_OUT` (200ms),
+so a pointer merely *passing* over Pricing on its way to Resources cancels it —
+the surface only collapses if the pointer comes to rest. Desktop only; the
+tablet rail and the mobile drilldown are untouched.
+
+The heads live in `.nv-body` and only *look* like they are in the bar on
+desktop, so `nav.js` binds the whole of `.nv-bar` and needs no exclusion list.
+Anything added to the bar in Webflow later — a second CTA, a locale switcher —
+gets the behaviour for free.
 
 ### The component slot
 

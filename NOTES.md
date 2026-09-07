@@ -1801,3 +1801,73 @@ Caveat for step 2: the 14 combo classes get *higher* specificity in Webflow
 (`.nv-btn.nv-btn--ghost`, 0-2-0) than `nav.css`'s single-class versions
 (0-1-0), so those switch over the moment you publish. The values are copied
 verbatim, so it renders the same — but they flip early.
+
+# 22 · Closing the panel on a head that owns no panel (v1.7.1)
+
+## 22.1 The bug
+
+Hover Resources, then Pricing. The Resources panel stays open under the Pricing
+head. It closes only when the pointer leaves the navbar entirely.
+
+`nav.js` collected the heads as
+
+```js
+var items = all(hook('item') + '[data-nav-panel]', nav);
+```
+
+and hung the desktop `mouseenter` on that list. Pricing carries no
+`data-nav-panel`, so it fell out of the list and never got a hover binding at
+all — nothing was telling the open panel to go. Same for the logo, Login and
+Book a Demo, which are not `[data-nav-el="item"]` in the first place.
+
+## 22.2 The rule
+
+Landing on anything in the bar that is not a panel head closes the open panel.
+Hovering one is a decision to leave the mega-menu.
+
+## 22.3 Two bindings, one helper
+
+`hoverClose()` is the whole fix. It schedules `clearPanel` on **hoverTimer**,
+the same timer the open path uses, which is what makes a pass-through free: the
+next head's `mouseenter` clears the pending close before it fires, so sweeping
+across Pricing to Resources never collapses and re-grows the surface. It closes
+on `HOVER_OUT` (200ms), the grace period the nav's own `mouseleave` already
+uses, rather than inventing a third delay.
+
+1. **Pricing** — `[data-nav-el="item"]:not([data-nav-panel])`, `mouseenter`.
+   The complement of the `items` selector, so the two lists cannot overlap or
+   leave a head unbound however the link row is edited in Webflow.
+
+2. **The bar pill** — `mouseover` on `[data-nav-el="bar"]`. Covers the logo,
+   Login, Book a Demo, the Menu button and the dead space between them in one
+   listener, and covers whatever gets added to the bar in the Designer later.
+
+Two details that are easy to get wrong:
+
+- **`mouseover`, not `mouseenter`, for the bar.** `mouseenter` fires once on
+  entry to the bar's subtree. Moving logo → Login is a crossing *inside* it and
+  would not fire again, so a panel opened by keyboard or click while the
+  pointer already sat in the bar could survive.
+- **No exclusion list is needed.** `.nv-bar` and `.nv-body` are siblings under
+  `.nv-shell` (§ 0). Desktop only *lifts* `.nv-menu` into the bar's row
+  visually — in the DOM the heads are never under `.nv-bar`, so the bar's
+  handler cannot see them and cannot fight the open path.
+
+`mode() !== 'desktop'` guards both. The tablet rail and the mobile drilldown
+switch panels by tap and must not react to a pointer at all.
+
+## 22.4 Verified
+
+In a real browser, `.nv-panels`' inline height read as the truth:
+
+| | |
+|---|---|
+| Rest on Pricing / logo / Login / Book a Demo | `0px` — closed |
+| Sweep *through* Pricing → Company | `112px` — stays open |
+| Sweep *through* the logo → Resources | `112px` — stays open |
+| Tablet, drawer open, hover all four | unchanged, panel still selected |
+
+The pass-through cases had to be driven by dispatched events at 40ms spacing.
+The browser-automation harness needs about five seconds per hover step, so a
+"sweep" through it is really a five-second rest and closes — correctly, and for
+the wrong reason.

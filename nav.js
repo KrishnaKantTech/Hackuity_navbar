@@ -433,6 +433,33 @@
     }
   });
 
+  /* ---------- hovering off the heads ----------
+     Landing anywhere in the bar that is NOT a panel head is a decision to
+     leave the mega-menu, so the open panel has to go with it. Both paths below
+     share hoverTimer with the open path, so a pointer merely PASSING over one
+     on its way to the next head cancels the close — the surface only collapses
+     if it actually comes to rest. HOVER_OUT, not HOVER_IN: this is the same
+     grace period the nav's own mouseleave already closes on. */
+  function hoverClose() {
+    if (mode() !== 'desktop') return;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(clearPanel, HOVER_OUT);
+  }
+
+  /* A head that owns no panel — Pricing. `items` is filtered to
+     [data-nav-panel], so these never got a hover binding at all. */
+  all(hook('item') + ':not([data-nav-panel])', nav).forEach(function (li) {
+    li.addEventListener('mouseenter', hoverClose);
+  });
+
+  /* Everything in the bar pill — the logo, Login, Book a Demo, the Menu
+     button, the dead space between them. The heads live in .nv-body; desktop
+     only LIFTS them into the bar's row visually, so nothing under .nv-bar is
+     ever a panel head and this needs no exclusion. mouseover rather than
+     mouseenter, so it fires again on every crossing INSIDE the bar and not
+     just on the one entry into it. */
+  if (bar) bar.addEventListener('mouseover', hoverClose);
+
   nav.addEventListener('mouseleave', function () {
     if (mode() !== 'desktop') return;
     clearTimeout(hoverTimer);

@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.7.0
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.8.0
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -36,7 +36,8 @@
      · the component baseline (section 2) — it must load AFTER Webflow's
        normalize to do its job, which is the whole reason it cannot move
      · the state and motion layer — `[data-nav-swap]`, `[data-nav-state]`,
-       `nv-is-*` combos, descendant selectors, the panel crossfade
+       `nv-is-*` combos, descendant selectors, the panel crossfade, and the
+       mobile scroll reveal (section 7)
      · transitions (durations and easings come from --nv-* tokens)
      · --nv-shadow, backdrop-filter, grid-template-areas, @font-face,
        prefers-reduced-motion
@@ -66,7 +67,7 @@
    4. Load order: this file AFTER Webflow's own CSS.
 
    <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.7.0/nav.css">
+         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.0/nav.css">
    ========================================================================= */
 
 
@@ -174,6 +175,24 @@
   --nv-swap-out-dur: 180ms;
   --nv-swap-in-ease: cubic-bezier(.22, 1, .36, 1);
   --nv-swap-out-ease: cubic-bezier(.4, 0, 1, 1);
+
+  /* mobile reveal — <=767 only. The bottom bar starts parked off-screen and
+     slides in once the page has been scrolled past --nv-reveal-at, then slides
+     back out above it. nav.js reads all four; section 7 holds the geometry.
+       --nv-reveal-at    how far down the page the bar arrives. Any length
+                         nav.js can resolve — vh, %, px, rem, or a bare number
+                         read as px. This is the one knob worth touching.
+       --nv-reveal-hyst  slack on the way back up, so a scroll that stops dead
+                         on the threshold cannot flutter the bar in and out.
+       --nv-reveal-dur   the slide. Faster than --nv-dur on purpose: the bar is
+                         arriving unasked, so it has to be over before it reads
+                         as something the page is doing TO you.
+       --nv-reveal-ease  decelerate, no overshoot. A spring on a nav surface
+                         reads as a toy; this arrives fast and settles. */
+  --nv-reveal-at: 50vh;
+  --nv-reveal-hyst: 40px;
+  --nv-reveal-dur: 360ms;
+  --nv-reveal-ease: cubic-bezier(.16, 1, .3, 1);
 
   /* breakpoints — nav.js reads these, so they are declared in one place only.
      Unitless on purpose: JS parses the number. These are the LAST pixel of the
@@ -740,6 +759,41 @@ a.nv-card:hover {
     /* mobile: drawer bottom 794, bar top 770 */
     --nv-container-pad: 16px;
     /* Webflow drops .container-1280 to padding-inline:1rem here */
+  }
+
+  /* ---- reveal on scroll ---------------------------------------------------
+     The bar is parked below the viewport edge, and nav.js slides it in once the
+     page has been scrolled past --nv-reveal-at (section 1).
+
+     The travel is the bar's own height (100% — .nv-body is absolute at this
+     tier, so the drawer does not count toward it), plus the 24px the wrap sits
+     above the viewport bottom, plus 16 to clear --nv-shadow's 10px blur. That
+     24 mirrors `bottom: var(--nv-space-5)` in the Webflow Style panel — move
+     one, move the other.
+
+     `visibility` is what takes the bar out of the tab order and off the
+     accessibility tree while it is away; an off-screen transform alone still
+     leaves it focusable. It is transitioned with a DELAY rather than a
+     duration, so it flips at the end of the slide out and at the start of the
+     slide in. Section 9 zeroes that delay, so reduced motion just cuts.
+
+     Tucked is the DEFAULT here rather than a class nav.js adds, so the bar
+     cannot flash into view before the script boots. That does make the reveal
+     depend on nav.js — which the mobile nav already does at every level: the
+     drawer, the drilldown and the panel hiding are all script-driven. The
+     Webflow Designer never runs custom code, so the canvas is unaffected. */
+  .nv-wrap {
+    transform: translateY(calc(100% + var(--nv-space-5) + var(--nv-space-4)));
+    visibility: hidden;
+    transition: transform var(--nv-reveal-dur) var(--nv-reveal-ease),
+                visibility 0s linear var(--nv-reveal-dur);
+  }
+
+  .nv-wrap.nv-is-revealed {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--nv-reveal-dur) var(--nv-reveal-ease),
+                visibility 0s linear 0s;
   }
 
   .nv-menu-btn {

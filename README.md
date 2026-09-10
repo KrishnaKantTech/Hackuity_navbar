@@ -59,9 +59,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.7.1/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.0/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.7.1/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.0/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
@@ -243,6 +243,19 @@ So is the container the bar sits in, and the link spacing that makes 7 links fit
 
 `nav.js` reads those at runtime, so the script and the media queries cannot drift. Change the token
 **and** the matching `@media` query together.
+
+Below 768 the bar starts off-screen and slides up once the page has been
+scrolled far enough. That distance is a token too:
+
+```css
+--nv-reveal-at:50vh;                       /* how far down the bar arrives */
+--nv-reveal-hyst:40px;                     /* slack on the way back up */
+--nv-reveal-dur:360ms;
+--nv-reveal-ease:cubic-bezier(.16,1,.3,1);
+```
+
+`--nv-reveal-at` takes any length `nav.js` can resolve — vh, %, px, rem, or a
+bare number read as px. See NOTES.md § 23.
 
 Everything downstream of `nav.html` is generated — `embed.html`,
 `webflow/htmltoflow.html`, both Designer paste payloads, and the copies inside

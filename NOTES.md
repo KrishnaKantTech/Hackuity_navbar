@@ -1871,3 +1871,122 @@ The pass-through cases had to be driven by dispatched events at 40ms spacing.
 The browser-automation harness needs about five seconds per hover step, so a
 "sweep" through it is really a five-second rest and closes — correctly, and for
 the wrong reason.
+
+
+# 23 · The mobile scroll reveal (v1.8.0)
+
+## 23.1 What it does
+
+Below 768 the bar sits at the bottom of the viewport. As of v1.8.0 it does not
+start there — it starts *below* it, and slides up once the page has been
+scrolled past `--nv-reveal-at` (50vh out of the box). Scroll back above that
+and it leaves the same way. Nothing above 767 changes at all.
+
+## 23.2 Why a threshold and not a direction
+
+The obvious alternative was the familiar one: hide on scroll down, show on
+scroll up. It was considered and rejected.
+
+- On mobile that bar **is** the navigation. The hamburger is in it. Hiding it
+  while the reader scrolls down takes the menu away exactly while they are
+  exploring the page.
+- Direction-reveal earns its keep on *top* headers, where the point is
+  reclaiming reading space. A bottom bar costs 80px, in the part of the screen
+  a thumb already owns. It is cheap to leave up.
+- Rubber-banding and one-finger micro-scrolls make direction detection jittery
+  unless a delta threshold is layered on top, which is more code guarding
+  against a flicker that the threshold model never has.
+- It reads wrong. A bar that leaves when you scroll down reads as the nav
+  running away; a bar that arrives once you commit to the page reads as the nav
+  turning up.
+
+## 23.3 The tuck is the default, not a class
+
+`.nv-wrap` is parked in section 7 of nav.css and `nv-is-revealed` is what
+brings it back, rather than the reverse. Written the other way — visible by
+default, `nv-is-tucked` added at boot — the bar would flash into view on every
+load before the deferred script ran.
+
+The cost is that the reveal now depends on nav.js. That is not a new
+dependency: at this tier the drawer, the drilldown and the initial
+`p.hidden = true` on every panel are all script-driven already, so a nav.js
+that fails to load was never a working mobile navbar.
+
+The Webflow Designer never executes custom code, so the canvas is unaffected —
+the bar sits where it always did while you are editing.
+
+## 23.4 The travel, and the one number that can drift
+
+```css
+transform: translateY(calc(100% + var(--nv-space-5) + var(--nv-space-4)));
+```
+
+`100%` is the bar's own height and nothing else: `.nv-body` is `position:
+absolute` at this tier, so the drawer never counts toward it. Then 24 to clear
+the gap the wrap holds above the viewport bottom, then 16 to get `--nv-shadow`'s
+10px blur off the screen with it.
+
+That 24 is the one number here that can drift — it mirrors
+`bottom: var(--nv-space-5)`, which lives in the **Webflow Style panel**, not in
+this file. Move one, move the other.
+
+`visibility` rides along because an off-screen transform is still focusable and
+still in the accessibility tree. It is given a transition *delay* rather than a
+duration, so it flips at the end of the slide out and at the start of the slide
+in. Section 9 zeroes every delay under `.nv-wrap`, so reduced motion cuts
+instead of sliding, with no separate rule.
+
+## 23.5 The drawer overrides the scroll position
+
+`lockScroll()` pins `<body>` with `position: fixed`, and for as long as it does,
+`window.scrollY` reads **0**. Without a guard, opening the menu would compute
+"top of page", slide the bar out — and take the drawer hanging off it along.
+So `syncReveal()` returns early and forces the revealed state whenever
+`drawerOpen` is true, and `openDrawer()` calls it *before* anything measures,
+because `maxHeight()` reads the bar's live rect.
+
+## 23.6 Two things that had to be resolved in JS
+
+**The unit.** `getComputedStyle().getPropertyValue('--nv-reveal-at')` returns
+`"50vh"`, not `"422px"` — custom properties come back unresolved. `cssPx()`
+honours vh / vw / % / rem / px and falls back on anything it cannot resolve,
+rather than letting `parseFloat` quietly produce `50` and summon the bar 50px
+down the page.
+
+**The cache.** `syncReveal()` runs inside the scroll rAF. Reading a custom
+property there would force a style resolve every frame, so both numbers are
+resolved once and cleared on resize — which is also what keeps a vh threshold
+honest when the viewport changes.
+
+There is deliberately **no breakpoint check**. The class is toggled at every
+width and only the mobile block styles it, so crossing 768 in either direction
+cannot strand the bar in a state the new tier disagrees with.
+
+## 23.7 Verified
+
+In a real browser, a 390x844 frame, threshold 422, hysteresis 40:
+
+| Scroll Y | `nv-is-revealed` | |
+|---|---|---|
+| 0 (boot) | no | parked at `translateY(120px)`, `visibility:hidden` |
+| 421 | no | one pixel short |
+| 422 | **yes** | arrives |
+| 383, 382 | yes | hysteresis holds it |
+| 381 | no | leaves, 40px below where it arrived |
+| 600 | yes | again |
+
+Geometry, measured with the transition suppressed: tucked `top: 860` against an
+844 viewport (fully clear); revealed `top: 740`, `bottom: 820` — 844 − 24, the
+resting position, unchanged from v1.7.1.
+
+The drawer guard, scrolled to 600: open the drawer and `window.scrollY` drops
+to 0 while the class stays on and the drawer still sizes to 572px against a bar
+at 740. Close it, and 600 comes back with the bar still up.
+
+At 1000 and 1400 wide the class still toggles and the bar never moves —
+`top: 40`, `transform: none`, `visibility: visible` in every state.
+
+The tab has to be driven with dispatched `scroll` events. Chrome suspends
+`requestAnimationFrame` entirely in a background tab, and the handler this
+feature hangs off is rAF-throttled, so a scripted `scrollTo` in a tab that is
+not being painted never reaches it.

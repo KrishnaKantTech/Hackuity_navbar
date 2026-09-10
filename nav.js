@@ -1,10 +1,10 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.js  ·  v1.0.0
+   HACKUITY NAVBAR  ·  nav.js  ·  v1.8.0
    ----------------------------------------------------------------------------
    No dependencies, no jQuery, no build step. Drop it in before </body>:
 
    <script defer
-     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.0.0/nav.js"></script>
+     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.0/nav.js"></script>
 
    The bar pill never changes height. The panel surface behind it is animated to
    the active panel's height, so switching heads morphs the mega-menu rather
@@ -18,7 +18,10 @@
                       .nv-panels and toggles the three state classes.
      tablet  (<=1279) Menu -> Close; 193px rail on the RIGHT switches panels
      mobile  (<=767)  Menu -> list; tap a head -> that panel replaces the list,
-                      and the button becomes a back chevron
+                      and the button becomes a back chevron. The bar itself is
+                      parked off-screen until the page has been scrolled past
+                      --nv-reveal-at, then slides up from the bottom edge — see
+                      "mobile reveal" below and nav.css section 7.
 
    ── Webflow contract ──────────────────────────────────────────────────────
    This file NEVER selects by class name. Everything it finds, it finds through
@@ -55,6 +58,7 @@
     drilled:    'nv-is-drilled',
     scrollable: 'nv-is-scrollable',
     scrolled:   'nv-is-scrolled',
+    revealed:   'nv-is-revealed', /* mobile: the bottom bar is up */
     enter:      'nv-is-enter',    /* incoming panel, start state */
     leave:      'nv-is-leave',    /* outgoing panel, parked out of flow */
     out:        'nv-is-out'       /* outgoing panel, end state */
@@ -114,6 +118,25 @@
     var n = parseFloat(raw);
     if (isNaN(n)) return fallback;
     return /ms$/.test(raw) ? n : n * 1000;
+  }
+
+  /* Lengths live in nav.css too, and --nv-reveal-at is written in vh. A custom
+     property comes back from getComputedStyle UNRESOLVED — "50vh", not "334px"
+     — so the unit has to be honoured here. Every unit the component could
+     reasonably be retuned to is covered; anything else falls back rather than
+     parsing down to a bare number and summoning the bar at the top of the
+     page. svh/dvh/lvh land on the vh branch, which is the intent anyway. */
+  function cssPx(name, fallback) {
+    var raw = getComputedStyle(root).getPropertyValue(name).trim();
+    var n = parseFloat(raw);
+    if (isNaN(n)) return fallback;
+    if (/vh$/.test(raw))     return n / 100 * window.innerHeight;
+    if (/vw$/.test(raw))     return n / 100 * window.innerWidth;
+    if (/%$/.test(raw))      return n / 100 * window.innerHeight;
+    if (/r?em$/.test(raw))   return n * (parseFloat(getComputedStyle(root).fontSize) || 16);
+    if (/px$/.test(raw))     return n;
+    if (/[a-z]$/i.test(raw)) return fallback;   /* a unit this cannot resolve */
+    return n;                                   /* bare number, read as px */
   }
 
   /* Which element carries the animated height, and which one actually scrolls.
@@ -365,6 +388,8 @@
   function openDrawer() {
     if (drawerOpen) return;
     drawerOpen = true;
+    syncReveal();                      /* mobile: the bar must be up before
+                                          maxHeight() measures its rect */
     shell.classList.add(CLS.open);
     if (scrim) { scrim.hidden = false; void scrim.offsetWidth; scrim.classList.add(CLS.open); }
     lockScroll();
@@ -381,6 +406,7 @@
     shell.classList.remove(CLS.open);
     if (scrim) { scrim.classList.remove(CLS.open); scrim.hidden = true; }
     unlockScroll();
+    syncReveal();                      /* scrollY is real again */
     trapFocus(false);
     setPanel(null);
   }
@@ -514,6 +540,8 @@
       } else {
         applyHeight();                 /* content or viewport reflowed */
       }
+      revealAt = revealHyst = null;    /* --nv-reveal-at is a vh */
+      syncReveal();
       syncButton();
     }, RESIZE_MS);
   });
@@ -525,6 +553,42 @@
     });
   }
 
+  /* ---------- mobile reveal ----------
+     Below 768 the bar lives at the BOTTOM of the viewport, and nav.css parks it
+     off-screen (section 7). It slides in once the page has been scrolled past
+     --nv-reveal-at, and slides back out above it.
+
+     No breakpoint check here on purpose. The class is toggled at every width
+     and only the mobile block styles it, so crossing 768 in either direction
+     cannot strand the bar in a state the new tier disagrees with, and there is
+     no extra listener to keep in sync.
+
+     The drawer is a hard override. lockScroll() pins <body> and window.scrollY
+     reads 0 for as long as the menu is open, so without that guard opening the
+     drawer would compute "top of page" and slide the bar — and the drawer
+     hanging off it — straight back off the screen. */
+  var revealed   = false;
+  var revealAt   = null;   /* px; resolved lazily, cleared on resize because */
+  var revealHyst = null;   /* --nv-reveal-at is a vh and the viewport moves   */
+
+  function setRevealed(on) {
+    if (on === revealed) return;
+    revealed = on;
+    nav.classList.toggle(CLS.revealed, on);
+  }
+
+  function syncReveal() {
+    if (drawerOpen) { setRevealed(true); return; }
+    if (revealAt   === null) revealAt   = cssPx('--nv-reveal-at', window.innerHeight / 2);
+    if (revealHyst === null) revealHyst = cssPx('--nv-reveal-hyst', 40);
+    /* Hysteresis: once it is up, the bar does not leave until the page is
+       --nv-reveal-hyst further back up than the point that summoned it, so a
+       scroll that stops dead on the line cannot flutter it in and out. Both
+       numbers are cached — this runs inside the scroll rAF, and reading a
+       custom property there would force a style resolve every frame. */
+    setRevealed((window.scrollY || 0) >= (revealed ? revealAt - revealHyst : revealAt));
+  }
+
   /* ---------- scrolled-state hook ---------- */
   var ticking = false;
   window.addEventListener('scroll', function () {
@@ -532,6 +596,7 @@
     ticking = true;
     requestAnimationFrame(function () {
       nav.classList.toggle(CLS.scrolled, (window.scrollY || 0) > 8);
+      syncReveal();
       ticking = false;
     });
   }, { passive: true });
@@ -541,5 +606,18 @@
      Webflow build does not have to carry a `hidden` attribute on each one. */
   panels.forEach(function (p) { p.hidden = true; });
   syncButton();
+
+  /* The first reveal state without the slide. A refresh can restore a mid-page
+     scroll position, and the bar climbing into view on every reload reads as a
+     glitch rather than as an arrival. */
+  (function () {
+    var prev = nav.style.transition;
+    nav.style.transition = 'none';
+    syncReveal();
+    void nav.offsetWidth;              /* commit it before the transition is
+                                          handed back, or it animates anyway */
+    nav.style.transition = prev;
+  })();
+
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyHeight);
 })();

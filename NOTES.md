@@ -2148,7 +2148,7 @@ through the MCP, unpublished:
 | element | `9ea3b357-6850-7f75-ff8d-d1ef8d639588`, a Div Block |
 | class | `nv-scrim` |
 | attributes | `data-nav-el="scrim"`, `hidden="hidden"` |
-| position | after `.nv-wrap`, before the `nv-script` embed — `nav.html`'s order |
+| position | after `.nv-wrap`, before the `nv-script` embed — `nav.html`'s order. **Moved inside `.nv-wrap` in v1.9.2, § 28.** |
 
 Stacking is unchanged: `.nv-logo--standalone` 98 < `.nv-scrim` 99 < `.nv-wrap`
 100, so the standalone logo sits *under* the backdrop and blurs with the page,
@@ -2299,3 +2299,37 @@ names, so "Overlays" as the folder and "Scrim" as the name is what produces
 it. If it comes out different, the fallback wins in *both* modes and Dark is
 white again — the symptom to look for. The variable did not exist yet when
 this was written; verify the name with `query_variables` after it does.
+
+
+# 28 · The scrim moves inside the header (v1.9.2)
+
+Krishna asked for `.nv-scrim` to be the last child of `.nv-wrap` rather than
+its sibling. Done through the MCP (`move_element`, append to
+`…a101288a0a56`) and mirrored in `nav.html`; `nav.js` is untouched — it finds
+the scrim by attribute and never asks where it lives.
+
+Two things had to hold for the move to be free:
+
+1. **It still covers the viewport.** `position:fixed` is contained by the
+   nearest transformed ancestor, and `.nv-wrap` *is* transformed below 768
+   while tucked (§ 23). But the scrim only ever shows with the drawer open,
+   which needs the bar revealed, and revealed is `transform: none`. Measured:
+   scrim rect `0 0 420 723` at 420 wide, `0 0 1000 623` at 1000, with the wrap
+   at `transform: none`.
+
+2. **Stacking.** `.nv-wrap` is `z-index: 100`, so it is a stacking context and
+   the scrim's 99 now ranks *inside* it — above `.nv-bar` (2) and the drawer
+   (1) unless something outranks it. `.nv-shell` gets `z-index: 100` in the
+   Style panel (mirrored in `nav-panel.css`): one context holding the bar, the
+   drawer and the lifted desktop row, above the scrim. Relative to the page
+   nothing changed — the header as a whole still clears
+   `.nv-logo--standalone` (98), so the scrim still frosts the standalone logo.
+   100 rather than the 109 first floated: it needs only to beat 99, and 100
+   reads as "the nav proper, at the header's own level".
+
+Checked at 420, 1000 and 1400: drawer rows and bar hit-test above the scrim,
+the tablet gutter hits the scrim and a click there closes the drawer, the
+desktop heads still hit-test above the pill and the panel opens. The served
+`nav.css` changes only in comments; the embeds can stay on v1.9.1, though
+v1.9.2 exists so the headers match the tree.
+

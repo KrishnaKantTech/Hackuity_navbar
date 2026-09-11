@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.1/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.css">
 
 <a class="nv-skip-link" href="#main">Skip to content</a>
 
@@ -344,8 +344,13 @@
       </div><!-- /.nv-panels -->
     </div><!-- /.nv-body -->
   </div><!-- /.nv-shell -->
+
+  <!-- The page scrim behind the tablet / mobile drawer. Inside the header
+       since v1.9.2 (it used to be a sibling): position:fixed still spans the
+       viewport because .nv-wrap carries no transform once revealed, and
+       .nv-shell sits at z-index 100 so the bar and the drawer paint above
+       the scrim's 99 inside the header's own stacking context. -->
+  <div class="nv-scrim" data-nav-el="scrim" hidden></div>
 </header>
 
-<div class="nv-scrim" data-nav-el="scrim" hidden></div>
-
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.1/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.js"></script>

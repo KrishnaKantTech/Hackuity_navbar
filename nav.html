@@ -1,11 +1,11 @@
 <!-- ============================================================================
-     HACKUITY NAVBAR  ·  nav.html  ·  v1.9.1
+     HACKUITY NAVBAR  ·  nav.html  ·  v1.9.2
      Structure reference. This is the one-time conversion source for Webflow —
      rebuild this tree with native Webflow elements, then let nav.css / nav.js
      ride along from the CDN. Nothing here is generated at runtime.
 
-       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.1/nav.css">
-       <script defer      src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.1/nav.js"></script>
+       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.css">
+       <script defer      src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.js"></script>
 
      THIS FILE IS THE ONE-TIME SOURCE. As of v1.1.0 the structure is built as
      native Webflow elements through the Webflow MCP, and Webflow owns it from
@@ -378,6 +378,11 @@
       </div><!-- /.nv-panels -->
     </div><!-- /.nv-body -->
   </div><!-- /.nv-shell -->
-</header>
 
-<div class="nv-scrim" data-nav-el="scrim" hidden></div>
+  <!-- The page scrim behind the tablet / mobile drawer. Inside the header
+       since v1.9.2 (it used to be a sibling): position:fixed still spans the
+       viewport because .nv-wrap carries no transform once revealed, and
+       .nv-shell sits at z-index 100 so the bar and the drawer paint above
+       the scrim's 99 inside the header's own stacking context. -->
+  <div class="nv-scrim" data-nav-el="scrim" hidden></div>
+</header>

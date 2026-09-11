@@ -18,6 +18,7 @@
    HAND-ADDED AFTER THE IMPORT — the emitter reads the v1.7.0 plan and cannot
    produce these; carry them over if you regenerate:
      .nv-logo.nv-logo--drawer   base + max-width:767px   (v1.9.0, NOTES § 26)
+     .nv-shell { z-index }      base                     (v1.9.2, NOTES § 28)
    ========================================================================= */
 
 .nv-logo {
@@ -71,6 +72,7 @@
 
 .nv-shell {
   position: relative;
+  z-index: 100;
   width: 100%;
   max-width: var(--nv-container-max);
   margin-left: auto;

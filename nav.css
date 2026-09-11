@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.9.1
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.9.2
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -67,7 +67,7 @@
    4. Load order: this file AFTER Webflow's own CSS.
 
    <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.9.1/nav.css">
+         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.9.2/nav.css">
    ========================================================================= */
 
 
@@ -104,8 +104,9 @@
 
 /* ============================================================================
    1. TOKENS
-   Kept on :root because `.nv-scrim` and `.nv-logo--standalone` are siblings of
-   `.nv-wrap`, not descendants — a component-scoped block would not reach them.
+   Kept on :root because `.nv-logo--standalone` (and, before v1.9.2, `.nv-scrim`)
+   is a sibling of `.nv-wrap`, not a descendant — a component-scoped block
+   would not reach it.
    The `--nv-` prefix is what keeps them from colliding with Webflow variables.
    ========================================================================= */
 :root {
@@ -223,8 +224,11 @@
    component actually roots at, the lookup happens inside `.dark-theme` and the
    whole navbar flips for free: no JS, no media query, no second palette.
 
-   The four selectors are every top-level node in nav.html — .nv-wrap plus the
-   three that are siblings of it, not descendants. Everything else inherits.
+   The four selectors were every top-level node in nav.html — .nv-wrap plus
+   the three that are siblings of it. `.nv-scrim` moved inside the header in
+   v1.9.2 and would inherit anyway; it stays listed, harmlessly, so the
+   declaration does not depend on where the Designer keeps it. Everything
+   else inherits.
 
    Second value in each var() is the fallback, used verbatim anywhere the
    Webflow variables are absent (embed.html, preview.html, a non-Webflow host).
@@ -660,8 +664,12 @@ a.nv-card:hover {
 }
 
 /* The page scrim behind the tablet drawer: a dim. Section 7 restyles it for
-   mobile, where the Figma frame frosts the page instead. z-index 99 sits
-   under .nv-wrap (100) and over .nv-logo--standalone (98). */
+   mobile, where the Figma frame frosts the page instead. Since v1.9.2 it is
+   the LAST CHILD of .nv-wrap, so its 99 now ranks inside the header's own
+   stacking context (the header is z-index 100): the Style panel gives
+   .nv-shell z-index 100 to keep the bar and the drawer above it, and the
+   header as a whole still clears .nv-logo--standalone (98). Still fixed to
+   the viewport — .nv-wrap has no transform once revealed (section 7). */
 .nv-scrim {
   position: fixed;
   inset: 0;

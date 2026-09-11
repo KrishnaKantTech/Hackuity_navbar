@@ -1,10 +1,10 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.js  ·  v1.8.0
+   HACKUITY NAVBAR  ·  nav.js  ·  v1.8.1
    ----------------------------------------------------------------------------
    No dependencies, no jQuery, no build step. Drop it in before </body>:
 
    <script defer
-     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.0/nav.js"></script>
+     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.1/nav.js"></script>
 
    The bar pill never changes height. The panel surface behind it is animated to
    the active panel's height, so switching heads morphs the mega-menu rather
@@ -465,7 +465,7 @@
      share hoverTimer with the open path, so a pointer merely PASSING over one
      on its way to the next head cancels the close — the surface only collapses
      if it actually comes to rest. HOVER_OUT, not HOVER_IN: this is the same
-     grace period the nav's own mouseleave already closes on. */
+     grace period the shell's own mouseleave already closes on. */
   function hoverClose() {
     if (mode() !== 'desktop') return;
     clearTimeout(hoverTimer);
@@ -486,7 +486,13 @@
      just on the one entry into it. */
   if (bar) bar.addEventListener('mouseover', hoverClose);
 
-  nav.addEventListener('mouseleave', function () {
+  /* Leaving the mega-menu altogether. Bound to the shell, NOT the root: the
+     root is the fixed full-width strip (left:0; right:0) and the shell is the
+     container-capped box the pill and the panel surface actually fill. A
+     pointer exiting the panel sideways lands in the root's gutter and never
+     leaves the root — only an exit below it did — so the panel stayed open
+     on a horizontal exit. The shell's box is the panel's box, in both axes. */
+  shell.addEventListener('mouseleave', function () {
     if (mode() !== 'desktop') return;
     clearTimeout(hoverTimer);
     hoverTimer = setTimeout(clearPanel, HOVER_OUT);

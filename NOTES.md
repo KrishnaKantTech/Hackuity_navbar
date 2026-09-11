@@ -1990,3 +1990,79 @@ The tab has to be driven with dispatched `scroll` events. Chrome suspends
 `requestAnimationFrame` entirely in a background tab, and the handler this
 feature hangs off is rAF-throttled, so a scripted `scrollTo` in a tab that is
 not being painted never reaches it.
+
+# 24 · Closing the panel on a sideways exit (v1.8.1)
+
+## 24.1 The bug
+
+Open a panel, move the pointer out of it to the left or the right. It stays
+open. Move out below (or above) it and it closes. Horizontal exits and vertical
+exits behaved differently, which no rule in the component intended.
+
+## 24.2 Why
+
+The close-on-leave was bound to the root:
+
+```js
+nav.addEventListener('mouseleave', …);     // [data-nav-el="root"], the <header>
+```
+
+`.nv-wrap` is `position: fixed; left: 0; right: 0` — a strip the full width of
+the viewport. Inside it, `.nv-shell` is `max-width: var(--nv-container-max)`,
+centred, and *that* is the box the pill and the panel surface fill. At 1600
+wide the shell runs 160 → 1440; the wrap runs 0 → 1600.
+
+So the two boxes share their top and bottom edges and disagree only on the
+sides. A pointer leaving the panel downward crosses both edges at once and the
+root fires `mouseleave`. A pointer leaving sideways lands in the wrap's gutter —
+still inside the root — and nothing fires. `elementFromPoint` in the gutter
+returns `.nv-wrap` while a panel is open, which is the whole bug in one call.
+
+## 24.3 The fix
+
+Bind the leave to the shell instead:
+
+```js
+shell.addEventListener('mouseleave', …);   // [data-nav-el="shell"]
+```
+
+`shell` was already resolved for the `nv-is-open` class. Its box *is* the
+panel's box in both axes: `.nv-bar` and `.nv-body` are its only children, the
+lifted `.nv-menu` sits inside the bar's row, and the tucked `.nv-panels` is
+offset with `position: relative`, which moves the paint but not the box. The
+vertical behaviour is therefore unchanged — the shell's bottom edge is the
+wrap's bottom edge — and the sides now close on the same `HOVER_OUT` grace
+period as everything else. Nothing else in the handler moved; the `mode()`
+guard still keeps the tablet rail and the mobile drilldown pointer-blind.
+
+The root keeps no pointer binding at all now. Nothing should ever want one: its
+gutters are dead space over the page, and a rule that treats them as part of
+the menu is exactly what this bug was.
+
+## 24.4 Verified
+
+Chrome, 1600 × 723, the AI-Platform panel open and grown to 588px, the pointer
+rested inside it and then moved out in one direction. `.nv-panels`' inline
+height and the shell's `nv-is-open` class read one second later:
+
+| Exit | v1.8.0 (root) | v1.8.1 (shell) |
+|---|---|---|
+| Right, into the gutter (x 1520) | `588px`, open | `0px`, closed |
+| Left, into the gutter (x 80) | `588px`, open | `0px`, closed |
+| Below the panel (y 715) | `0px`, closed | `0px`, closed |
+| Above the bar (y 23) | — | `0px`, closed |
+
+Two traps in the harness, both worth knowing next time:
+
+- **The automation tab was `document.visibilityState === "hidden"`** (its
+  window sat behind another) and Chrome throttled its timers to the point
+  where the 90ms hover-intent fired 650ms late and the 200ms close 500ms late,
+  while `requestAnimationFrame` did not fire at all. Every "the panel stayed
+  open" reading taken 600ms after the exit was a throttled timer, not the
+  bug. Raise the window first — `osascript` can — and check the state before
+  trusting a single timing.
+- **Hover coordinates are screenshot pixels, not CSS pixels.** The harness
+  scales by the screenshot's size over the viewport's (0.886 here); a hover
+  aimed at a CSS coordinate lands 13% off. Calibrate with one `mousemove`
+  listener before aiming at anything narrower than a panel.
+

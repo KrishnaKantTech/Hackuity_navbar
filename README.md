@@ -59,9 +59,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.0/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.1/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.0/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.1/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
@@ -160,6 +160,13 @@ The heads live in `.nv-body` and only *look* like they are in the bar on
 desktop, so `nav.js` binds the whole of `.nv-bar` and needs no exclusion list.
 Anything added to the bar in Webflow later — a second CTA, a locale switcher —
 gets the behaviour for free.
+
+Leaving the panel in **any** direction closes it too. The leave is bound to
+`[data-nav-el="shell"]`, the container-capped box the pill and the panel
+actually fill — not to the `<header>`, which is a fixed full-width strip
+(`left:0; right:0`) whose side gutters count as "still inside". Pointer exits
+to the left or right of the panel land in those gutters, and until v1.8.1 only
+an exit below (or above) the panel closed it.
 
 ### The component slot
 

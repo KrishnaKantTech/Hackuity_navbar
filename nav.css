@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.8.0
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.8.1
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -67,7 +67,7 @@
    4. Load order: this file AFTER Webflow's own CSS.
 
    <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.0/nav.css">
+         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.1/nav.css">
    ========================================================================= */
 
 

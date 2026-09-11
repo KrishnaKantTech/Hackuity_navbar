@@ -59,9 +59,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.0/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.1/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.0/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.1/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
@@ -171,7 +171,7 @@ Leaving the panel in **any** direction closes it too. The leave is bound to
 `[data-nav-el="shell"]`, the container-capped box the pill and the panel
 actually fill — not to the `<header>`, which is a fixed full-width strip
 (`left:0; right:0`) whose side gutters count as "still inside". Pointer exits
-to the left or right of the panel land in those gutters, and until v1.9.0 only
+to the left or right of the panel land in those gutters, and until v1.8.1 only
 an exit below (or above) the panel closed it.
 
 ### The component slot
@@ -212,10 +212,11 @@ frame (`4423:6218`): **White Alpha 9** → `rgba(253,253,234,.1)` (the bar fill)
 Two colours are literal on purpose: `--nv-accent-contrast` (white label on Accent 9, which does not
 flip, so it must not either) and `--nv-scrim-bg` (the tablet dim reads right in both modes).
 
-Below 768 the scrim is not a dim: the mobile drawer's backdrop is **White Alpha 9 over a 10px
-blur** — Figma's "Overlays / White Alpha 9" + "BG Blur" — bound to the same
-`--_color---white-alpha-9` the bar pill uses, so it takes the variable's Dark value with everything
-else. The blur is `--nv-scrim-blur` in `nav.css`. The whole `.nv-scrim` rule lives in `nav.css`:
+Below 768 the scrim is not a dim: the mobile drawer's backdrop is **70% white over a 10px blur**
+(Figma "BG Blur"), bound to its own Color variable, **Overlays / Scrim** (`--_color---overlays--scrim`):
+`rgba(255,255,255,.7)` in Base, `rgba(0,0,0,.7)` in Dark. It is not White Alpha 9 — that variable's
+Dark value is the bar pill's pale tint, which reads wrong as a frost over a dark page (v1.9.1). The
+blur is `--nv-scrim-blur` in `nav.css`. The whole `.nv-scrim` rule lives in `nav.css`:
 the Style panel cannot express `backdrop-filter`, so the `nv-scrim` class in Webflow is
 deliberately empty and exists only so the element can carry it. Tint the backdrop from the
 Variables panel, not the Style panel.

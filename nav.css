@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.9.0
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.9.1
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -67,7 +67,7 @@
    4. Load order: this file AFTER Webflow's own CSS.
 
    <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.9.0/nav.css">
+         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.9.1/nav.css">
    ========================================================================= */
 
 
@@ -240,12 +240,11 @@
                            the same in both modes, so it must NOT flip.
      --nv-scrim-bg         the TABLET dim; a dark scrim reads correctly in
                            both modes. Below 768 the scrim is not a dim at
-                           all — section 7 swaps it for Figma's "Overlays /
-                           White Alpha 9" over a blur, through the same
-                           --nv-white-alpha-9 the bar pill uses, so that one
-                           follows the variable's Dark value. `.nv-scrim` is
-                           in the selector list below precisely so that
-                           lookup happens inside `.dark-theme`.
+                           all — section 7 swaps it for a frosted backdrop
+                           through --nv-overlay-scrim, a variable of its
+                           own (see it below). `.nv-scrim` is in the
+                           selector list below precisely so that lookup
+                           happens inside `.dark-theme`.
      .nv-promo-media       has no fill of its own — it uses --nv-surface.
    ========================================================================= */
 .nv-skip-link,
@@ -271,6 +270,14 @@
      instead: White Alpha 9 now carries Gray Alpha 4's colour as its Dark
      value, so both modes are exact and the light bar keeps its 70%. */
   --nv-white-alpha-9: var(--_color---white-alpha-9, rgba(255, 255, 255, .698));
+  /* the mobile drawer's backdrop (section 7). Figma draws it with White
+     Alpha 9, but that variable's Dark value is the bar pill's pale tint
+     (rgba(253,253,234,.1)) and a pale frost over a dark page reads wrong.
+     So the backdrop has a variable of its own — "Overlays / Scrim" in the
+     Color collection: 70% white in Base, 70% black in Dark — and White
+     Alpha 9 is untouched. Must match the Webflow CSS name exactly or the
+     fallback wins in both modes. */
+  --nv-overlay-scrim: var(--_color---overlays--scrim, rgba(255, 255, 255, .7));
   --nv-text-primary: var(--_color---text-primary, #202020);
   --nv-text-heading: var(--_color---text-primary, #1d1d21);
   --nv-text-secondary: var(--_color---secondary, #646464);
@@ -834,15 +841,16 @@ a.nv-card:hover {
     transition: height var(--nv-dur) var(--nv-ease);
   }
 
-  /* backdrop: Figma's "Overlays / White Alpha 9" (70% white) over a 10px
-     blur ("BG Blur"), so the page reads as frosted rather than dimmed. The
-     colour is the Webflow variable, through the alias declared on this
-     element in 1b; the blur is --nv-scrim-blur (section 1). The standalone
-     logo is z-index 98, under this, so it blurs with the page — which is how
-     the frame draws it. The base opacity transition fades the blur in with
-     the colour. Mobile only: the tablet drawer keeps the dim above. */
+  /* backdrop: 70% white over a 10px blur (Figma "BG Blur"), so the page
+     reads as frosted rather than dimmed; 70% black in Dark. The colour is
+     the "Overlays / Scrim" Webflow variable, through the alias declared on
+     this element in 1b; the blur is --nv-scrim-blur (section 1). The
+     standalone logo is z-index 98, under this, so it blurs with the page —
+     which is how the frame draws it. The base opacity transition fades the
+     blur in with the colour. Mobile only: the tablet drawer keeps the dim
+     above. */
   .nv-scrim {
-    background: var(--nv-white-alpha-9);
+    background: var(--nv-overlay-scrim);
     -webkit-backdrop-filter: blur(var(--nv-scrim-blur));
     backdrop-filter: blur(var(--nv-scrim-blur));
   }

@@ -2270,3 +2270,32 @@ custom attribute with `linkType: none`, a leftover of the v1.1.0 build.
 | 1000 and 1400 wide | `display:none` at both |
 
 Not yet on the site — needs the tag bump and a publish, like § 25.
+
+
+# 27 · The backdrop gets its own variable (v1.9.1)
+
+§ 25 bound the mobile backdrop to White Alpha 9 because that is what the
+Figma frame names. On the dark site it looked whitish: White Alpha 9's Dark
+value is `rgba(253, 253, 234, .1)` — set in § 18 for the *bar pill*, where a
+pale 10% tint is right — and a pale frost over a dark page is not.
+
+Rather than touch White Alpha 9 (the bar depends on it), the backdrop now has a
+Color variable of its own, created by Krishna in the Designer:
+
+| | |
+|---|---|
+| name | `Overlays / Scrim` |
+| CSS | `--_color---overlays--scrim` |
+| Base | `rgba(255, 255, 255, .7)` |
+| Dark | `rgba(0, 0, 0, .7)` |
+
+`nav.css` 1b aliases it as `--nv-overlay-scrim` with the Base value as the
+fallback, and § 7's `.nv-scrim` reads that instead of `--nv-white-alpha-9`.
+Nothing else changed — same blur, same tablet dim, same element.
+
+One thing to know: the alias only works if the CSS name in Webflow is exactly
+`--_color---overlays--scrim`. Webflow derives it from the group and variable
+names, so "Overlays" as the folder and "Scrim" as the name is what produces
+it. If it comes out different, the fallback wins in *both* modes and Dark is
+white again — the symptom to look for. The variable did not exist yet when
+this was written; verify the name with `query_variables` after it does.

@@ -59,9 +59,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.0/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.0/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
@@ -102,7 +102,7 @@ data attributes, and those must survive the conversion:
 | `data-nav-el="panel"` + `data-nav-panel="<key>"` | one mega-menu |
 | `data-nav-el="menu"` | the link list — a `div` with `role="list"` |
 | `data-nav-el="item"` + `data-nav-panel="<key>"` | one row — a `div` with `role="listitem"` |
-| `data-nav-el="link"` | the `<button>`/`<a>` inside an item |
+| `data-nav-el="link"` | the `<a>` inside an item — its panel's trigger on hover, its page on click |
 | `data-nav-el="toggle"` / `"toggle-label"` | the hamburger and its text |
 | `data-nav-el="scrim"` | the full-page layer behind the drawer — a dim on tablet, a frosted backdrop on mobile |
 | `data-nav-el="logo-standalone"` | the mobile logo at the top of the page |
@@ -117,6 +117,22 @@ below — the home link, since the scrim covers the standalone one). The drawer 
 `data-nav-icon` marks the ~30 icon tiles for the SVG swap that is still outstanding.
 `data-nav-swap` is written by JS onto `data-nav-el="panels"` and read by CSS to
 point the desktop panel crossfade — see below.
+
+### Heads are links
+
+Since v1.10.0 a head is a page as well as a panel trigger. Give it a URL in
+the Designer (it is a Link Block already) and on desktop **hover opens the
+panel, click follows the link** — no `preventDefault`, so Cmd/Ctrl-click and
+middle-click still open a new tab. A head left on `href="#"` has no page and
+keeps toggling its panel on click. `nav.js` reads the `href` at click time,
+so a link set in the Editor needs no re-release.
+
+| Input | What happens |
+|---|---|
+| desktop mouse | hover opens · click navigates |
+| desktop touch (iPad in landscape) | first tap opens · second tap on the open head navigates |
+| desktop keyboard | **Enter** navigates · **ArrowDown** / **Space** opens and focuses the panel · **Escape** closes and returns focus · Tab off the panel closes |
+| tablet / mobile | tap opens the panel, as before — **the page is not reachable here**; see NOTES.md § 29.3 for the two options (an overview link inside the panel, or a split label/caret row) |
 
 ### The desktop panel crossfade
 

@@ -1,21 +1,27 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.js  ·  v1.9.2
+   HACKUITY NAVBAR  ·  nav.js  ·  v1.10.0
    ----------------------------------------------------------------------------
    No dependencies, no jQuery, no build step. Drop it in before </body>:
 
    <script defer
-     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.9.2/nav.js"></script>
+     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.0/nav.js"></script>
 
    The bar pill never changes height. The panel surface behind it is animated to
    the active panel's height, so switching heads morphs the mega-menu rather
    than closing and reopening it.
 
-     desktop (>1279)  hover / click a head -> panel surface grows to that panel,
-                      and moving between two heads crossfades them: the old
-                      panel fades out against the direction of travel while the
-                      new one slides in. Timings and offsets are nav.css tokens
+     desktop (>1279)  hover a head -> panel surface grows to that panel, and
+                      moving between two heads crossfades them: the old panel
+                      fades out against the direction of travel while the new
+                      one slides in. Timings and offsets are nav.css tokens
                       (--nv-swap-*); this file only writes `data-nav-swap` on
                       .nv-panels and toggles the three state classes.
+                      A head is a page link as well as a panel trigger
+                      (v1.10.0): click follows its href, hover opens its panel.
+                      A head still on href="#" has no page, so click toggles
+                      the panel as it used to. Keyboard: ArrowDown or Space
+                      opens the panel and moves focus into it, Enter follows
+                      the link, Escape closes and hands focus back.
      tablet  (<=1279) Menu -> Close; 193px rail on the RIGHT switches panels
      mobile  (<=767)  Menu -> list; tap a head -> that panel replaces the list,
                       and the button becomes a back chevron. The bar itself is
@@ -37,7 +43,8 @@
      data-nav-el="panel"            one mega-menu   + data-nav-panel="<key>"
      data-nav-el="menu"             the link list   (div, role="list")
      data-nav-el="item"             one row         + data-nav-panel="<key>"
-     data-nav-el="link"             the <button>/<a> inside an item
+     data-nav-el="link"             the <a> inside an item — its panel's
+                                    trigger on hover, its page on click
      data-nav-el="toggle"           the hamburger
      data-nav-el="toggle-label"     its text span
      data-nav-el="scrim"            the full-page dim layer
@@ -438,6 +445,31 @@
     });
   }
 
+  /* ---------- the heads ----------
+     Every head is an <a> in Webflow. Since v1.10.0 the Designer can give one a
+     page: hover still opens its panel, but a click follows the href instead
+     of toggling. A head left on href="#" has nowhere to go, so it keeps the
+     old toggle. Read live rather than cached, so a link set after boot counts. */
+  function hasPage(ctrl) {
+    var href = ctrl.getAttribute('href');
+    return !!href && href !== '#';
+  }
+
+  /* The first link of a panel, for the keyboard path. preventScroll: the
+     panel sits in a clipped surface whose height is mid-animation, and a
+     plain focus() would scroll that surface to the link before the open has
+     made room for it. */
+  function focusInto(key) {
+    var p = panelByKey(key);
+    if (!p) return;
+    var f = all('a[href],button:not([disabled])', p).filter(function (n) {
+      return n.getClientRects().length > 0;
+    });
+    if (f.length) f[0].focus({ preventScroll: true });
+  }
+
+  var heads = {};                      /* panel key -> its head, for Escape */
+
   items.forEach(function (li) {
     var key  = li.getAttribute('data-nav-panel');
     var ctrl = el(hook('link'), li);
@@ -448,15 +480,56 @@
       hoverTimer = setTimeout(function () { setPanel(key); }, HOVER_IN);
     });
 
-    if (ctrl) {
-      ctrl.addEventListener('click', function (e) {
+    if (!ctrl) return;
+    heads[key] = ctrl;
+
+    /* What pressed the head. Safari never puts pointerType on the click
+       event, so it is caught on the way in and cleared on the way out; a
+       keyboard click sends no pointerdown and reads as ''. */
+    var press = '';
+    ctrl.addEventListener('pointerdown', function (e) { press = e.pointerType || ''; });
+
+    ctrl.addEventListener('click', function (e) {
+      var from = press;
+      press = '';
+      clearTimeout(hoverTimer);
+
+      /* tablet: switch the rail selection. mobile: drill into the sub-screen.
+         Neither has a hover, so the tap has to be the panel's opener and the
+         head's own page is out of reach here — NOTES § 29.3. */
+      if (mode() !== 'desktop') { e.preventDefault(); setPanel(key); return; }
+
+      /* no page: the head is the toggle it always was */
+      if (!hasPage(ctrl)) {
         e.preventDefault();
-        clearTimeout(hoverTimer);
-        if (mode() === 'desktop') { activePanel === key ? clearPanel() : setPanel(key); return; }
-        setPanel(key);                 /* tablet: switch the rail selection
-                                          mobile: drill into the sub-screen */
-      });
-    }
+        activePanel === key ? clearPanel() : setPanel(key);
+        return;
+      }
+
+      /* Desktop width on a touch screen — an iPad Pro in landscape. A finger
+         cannot hover, so the first tap opens the panel and a second tap on
+         the head that is already open follows the link. */
+      if (from === 'touch' && activePanel !== key) { e.preventDefault(); setPanel(key); return; }
+
+      /* mouse, pen or keyboard on a head with a page: the browser takes it.
+         No preventDefault, so Cmd/Ctrl-click and middle-click still open a
+         new tab. */
+    });
+
+    /* Enter on an <a> is navigation now, so the keyboard needs its own way
+       into the panel: ArrowDown (the menubar convention) or Space (what the
+       head answered to as a <button>) opens it and moves focus to its first
+       link. Escape, further down, closes it and hands focus back. */
+    ctrl.addEventListener('keydown', function (e) {
+      press = '';
+      if (e.key !== 'ArrowDown' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      if (mode() !== 'desktop' && !drawerOpen) return;   /* a head tabbed into
+                                          inside the closed drawer stays inert */
+      e.preventDefault();              /* Space would scroll the page */
+      clearTimeout(hoverTimer);
+      setPanel(key);
+      if (mode() === 'desktop') focusInto(key);
+    });
   });
 
   /* ---------- hovering off the heads ----------
@@ -498,6 +571,16 @@
     hoverTimer = setTimeout(clearPanel, HOVER_OUT);
   });
 
+  /* The keyboard's way of leaving: Tab off the panel's last link onto the
+     page. Only a move to a real element counts — relatedTarget is null when
+     the window blurs or a non-focusable spot is clicked, and neither should
+     close a panel a mouse is still resting on (the document click below
+     handles the second case on its own). */
+  shell.addEventListener('focusout', function (e) {
+    if (mode() !== 'desktop' || !activePanel) return;
+    if (e.relatedTarget && !shell.contains(e.relatedTarget)) clearPanel();
+  });
+
   if (scrim) scrim.addEventListener('click', closeDrawer);
 
   document.addEventListener('keydown', function (e) {
@@ -507,7 +590,12 @@
       closeDrawer();
       if (menuBtn) menuBtn.focus();
     } else if (activePanel) {
+      /* Focus that was inside the panel goes back to the head that opened it
+         rather than dropping to <body> when the panel hides. */
+      var head   = heads[activePanel];
+      var inside = nav.contains(document.activeElement);
       clearPanel();
+      if (inside && head) head.focus();
     }
   });
 
@@ -515,10 +603,11 @@
     if (!e.target.closest) return;
     var a = e.target.closest('a[href]');
     if (!a || !drawerOpen) return;
-    /* A panel head is a link too once Webflow renders it as <a href="#">.
-       Tapping one drills into its panel — it must not also close the drawer.
-       The compound selector matches only an <li> that owns a panel, so
-       Pricing (an item with no panel) and every in-panel link still close. */
+    /* A panel head is an <a> too — href="#" or, since v1.10.0, a real page.
+       Below desktop a tap on one drills into its panel (its click handler
+       prevents the navigation), so it must not also close the drawer. The
+       compound selector matches only an item that owns a panel, so Pricing
+       (an item with no panel) and every in-panel link still close. */
     if (a.closest(hook('item') + '[data-nav-panel]')) return;
     closeDrawer();
   });

@@ -1,11 +1,11 @@
 <!-- ============================================================================
-     HACKUITY NAVBAR  ·  nav.html  ·  v1.9.2
+     HACKUITY NAVBAR  ·  nav.html  ·  v1.10.0
      Structure reference. This is the one-time conversion source for Webflow —
      rebuild this tree with native Webflow elements, then let nav.css / nav.js
      ride along from the CDN. Nothing here is generated at runtime.
 
-       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.css">
-       <script defer      src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.2/nav.js"></script>
+       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.0/nav.css">
+       <script defer      src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.0/nav.js"></script>
 
      THIS FILE IS THE ONE-TIME SOURCE. As of v1.1.0 the structure is built as
      native Webflow elements through the Webflow MCP, and Webflow owns it from
@@ -16,6 +16,11 @@
                            MCP creates real Webflow style blocks, so there is no
                            importer left to drop the second class.
        data-nav-el="*"     the JS contract. These must survive the port exactly.
+                           A head (data-nav-el="link" inside an item that owns
+                           a panel) is an <a>: hover opens its panel, click
+                           follows its href. Set the page in the Designer;
+                           a head left on href="#" toggles its panel instead.
+                           Only AI-Platform has one so far (v1.10.0).
        data-nav-panel="*"  pairs an .nv-item with the panel it opens.
        data-nav-icon="*"   marks the ~30 icon tiles for the SVG swap (pass 2).
 
@@ -129,7 +134,7 @@
            mobile : full-width list, replaced by a panel on drill-in -->
       <div class="nv-menu" role="list" data-nav-el="menu">
         <div class="nv-item" role="listitem" data-nav-el="item" data-nav-panel="platform">
-          <button class="nv-link" type="button" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-platform">
+          <a class="nv-link" href="/platform-overview" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-platform">
             <span class="nv-link-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
@@ -139,11 +144,11 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
             </span>
-          </button>
+          </a>
         </div>
 
         <div class="nv-item" role="listitem" data-nav-el="item" data-nav-panel="solutions">
-          <button class="nv-link" type="button" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-solutions">
+          <a class="nv-link" href="#" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-solutions">
             <span class="nv-link-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
@@ -153,11 +158,11 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
             </span>
-          </button>
+          </a>
         </div>
 
         <div class="nv-item" role="listitem" data-nav-el="item" data-nav-panel="partners">
-          <button class="nv-link" type="button" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-partners">
+          <a class="nv-link" href="#" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-partners">
             <span class="nv-link-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
@@ -167,11 +172,11 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
             </span>
-          </button>
+          </a>
         </div>
 
         <div class="nv-item" role="listitem" data-nav-el="item" data-nav-panel="why">
-          <button class="nv-link" type="button" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-why">
+          <a class="nv-link" href="#" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-why">
             <span class="nv-link-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
@@ -181,7 +186,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
             </span>
-          </button>
+          </a>
         </div>
 
         <div class="nv-item" role="listitem" data-nav-el="item">
@@ -189,7 +194,7 @@
         </div>
 
         <div class="nv-item" role="listitem" data-nav-el="item" data-nav-panel="resources">
-          <button class="nv-link" type="button" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-resources">
+          <a class="nv-link" href="#" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-resources">
             <span class="nv-link-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
@@ -199,11 +204,11 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
             </span>
-          </button>
+          </a>
         </div>
 
         <div class="nv-item" role="listitem" data-nav-el="item" data-nav-panel="company">
-          <button class="nv-link" type="button" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-company">
+          <a class="nv-link" href="#" data-nav-el="link" aria-expanded="false" aria-controls="nv-panel-company">
             <span class="nv-link-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
@@ -213,7 +218,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m9 18 6-6-6-6"/></svg>
             </span>
-          </button>
+          </a>
         </div>
       </div><!-- /.nv-menu -->
 

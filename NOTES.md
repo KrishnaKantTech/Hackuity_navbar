@@ -2333,3 +2333,111 @@ desktop heads still hit-test above the pill and the panel opens. The served
 `nav.css` changes only in comments; the embeds can stay on v1.9.1, though
 v1.9.2 exists so the headers match the tree.
 
+
+# 29 · A head is a page as well as a panel (v1.10.0)
+
+## 29.1 The ask
+
+Hackuity want each head to *go* somewhere: hover "Why Hackuity" and its panel
+opens, click it and the browser follows the head's own link. Krishna set the
+heads up as Link Blocks in the Designer — AI-Platform carries
+`/platform-overview` on the staging site as of 2026-09-11, the other five are
+still `href="#"` — so the tree needed nothing from this side. The behaviour
+did: `nav.js` called `preventDefault()` on every head click since § 9.3, which
+is exactly what stopped a click from being a click.
+
+## 29.2 The rule, per input
+
+`nav.js` no longer treats a head click as one thing. It reads the head's
+`href` at click time — live, not cached, so a link set in the Editor after
+boot counts — and the input that produced the click:
+
+| Input | Head with a page | Head on `href="#"` |
+|---|---|---|
+| desktop, mouse / pen | hover opens the panel; **click follows the link** (no `preventDefault`, so Cmd/Ctrl-click and middle-click keep their new tab) | click toggles the panel, as before |
+| desktop, touch (iPad Pro in landscape) | first tap opens the panel, a second tap on the *open* head follows the link | tap toggles |
+| desktop, keyboard | **Enter** follows the link; **ArrowDown** or **Space** opens the panel and moves focus to its first link; **Escape** closes it and hands focus back to the head; **Tab** off the panel's last link closes it | same, minus the navigation |
+| tablet, mobile | tap switches the rail / drills in — the page is **not reachable** here, see 29.3 | same |
+
+Touch is told apart by `pointerType` on the `pointerdown` that precedes the
+click, caught on the way in and cleared on the way out. Safari never puts
+`pointerType` on the `click` event itself, and a keyboard click sends no
+`pointerdown` at all, so it reads as `''` and falls through to the link.
+`keydown` clears it too, so a tap followed by Enter cannot inherit the tap.
+
+Why a keyboard path had to be added: the head was a `<button>` in `nav.html`
+and Enter / Space toggled it. As an `<a href>` Enter is navigation, and
+without ArrowDown a keyboard user could open no panel at all. ArrowDown is the
+menubar convention; Space is what the head used to answer to. Focus moves
+*into* the panel on open because the panels sit after all seven heads in the
+DOM: Tab from "AI-Platform" lands on "Solutions", not on the platform panel,
+so a focus-opens-panel design would never have let the keyboard reach the
+first six. Escape returns focus to the head that opened the panel rather than
+letting it drop to `<body>` when the panel hides.
+
+The panel is left alone on `focusout` when `relatedTarget` is null — the
+window blurring, or a click on a non-focusable spot — because neither should
+close a panel a mouse is still resting on; the document click already handles
+the second case.
+
+## 29.3 Open: the page below desktop
+
+Below 1280 there is no hover, so the tap on a head *is* the panel's opener
+and the head's page is out of reach from the rail and the drawer. This is a
+product decision, not a code one. Two ways out, either of which is a later
+version:
+
+1. **An overview link inside the panel** — a "Platform overview →" card or the
+   promo CTA already pointing at the same page. No DOM contract change; the
+   panel component already owns its content.
+2. **A split row** — the label navigates, the caret (`.nv-link-caret`, the
+   `>` already drawn on mobile) opens. Needs the caret to become its own
+   element in the contract (`data-nav-el="caret"`) and a hit-target wide
+   enough for a thumb; the tablet rail draws no caret today and would need
+   one.
+
+Until one is chosen, the link is desktop-only and the tablet/mobile behaviour
+is unchanged from v1.9.2.
+
+## 29.4 What Webflow needs
+
+- Nothing in the tree. `.nv-link` was already an `<a>` (§ 12.3); the Designer
+  just gives it a page. A head left on `#` keeps toggling.
+- The two embeds bumped to `@v1.10.0` — the behaviour is in `nav.js`,
+  `nav.css` changes only in its header.
+- `.nv-link` is already opted out of "All Links" and has no `:visited` rule,
+  so the current-page head can be styled through Webflow's `w--current` if
+  wanted; nothing does yet.
+
+## 29.5 Verified
+
+`embed.html` served locally, Chrome 1568 × 760 with the window raised
+(`document.hasFocus() === true` — with it behind another window Chrome still
+moves `activeElement` on `focus()` but fires **no** focus events, and the
+focusout test read as a failure until the window was in front; § 24.4's
+throttling trap has a focus-shaped twin). Synthetic events with a document
+listener reading `defaultPrevented` before stopping the navigation itself:
+
+| | prevented | state after |
+|---|---|---|
+| mouseenter AI-Platform, 250ms | — | `platform` active, panels `449px` |
+| click AI-Platform (page) | **false** | unchanged — the browser would navigate |
+| click Solutions (`#`) | true | `solutions` active |
+| click Solutions again | true | closed |
+| touch pointerdown + click AI-Platform | true | `platform` open |
+| touch pointerdown + click again | **false** | navigates |
+| focus Partners, ArrowDown | — | `partners` open, focus on its first link |
+| Escape | — | closed, focus back on Partners |
+| Space on Partners, then focus the skip link | — | closed |
+| Partners open, focus the bar logo | — | stays open — inside the shell |
+| Partners open, `blur()` | — | stays open — `relatedTarget` null |
+
+Then with real input: hover AI-Platform at (457, 70) opened the panel; a
+real click at the same point left for `/platform-overview` (the local server's
+404 — the navigation is the point). At 1000 wide, Menu → Solutions →
+AI-Platform in the rail switched the rail both ways and stayed on
+`/embed.html`; at 420, Menu → AI-Platform drilled in (`nv-is-drilled`, toggle
+state `back`) and stayed. One trap on the way: a stale cached `nav-panel.css`
+without § 28's `.nv-shell { z-index: 100 }` put the scrim over the rail and
+every rail tap closed the drawer — hard-reload before trusting a tablet
+reading against a local server.

@@ -14,6 +14,10 @@
    regenerate:  python3 tools/emit_webflow_css.py <nav.css@the-import> > nav-panel.css
    Single classes are written as the combo selectors Webflow generates
    (.nv-btn.nv-btn--ghost), so the specificity matches the real site.
+
+   HAND-ADDED AFTER THE IMPORT — the emitter reads the v1.7.0 plan and cannot
+   produce these; carry them over if you regenerate:
+     .nv-logo.nv-logo--drawer   base + max-width:767px   (v1.9.0, NOTES § 26)
    ========================================================================= */
 
 .nv-logo {
@@ -48,6 +52,10 @@
 }
 
 .nv-logo.nv-logo--standalone {
+  display: none;
+}
+
+.nv-logo.nv-logo--drawer {
   display: none;
 }
 
@@ -583,6 +591,14 @@
   height: 43px;
   font-size: 43px;
   z-index: 98;
+}
+
+.nv-logo.nv-logo--drawer {
+  display: block;
+  width: 222px;
+  height: 43px;
+  font-size: 43px;
+  margin: var(--nv-space-5) auto;
 }
 
 .nv-actions {

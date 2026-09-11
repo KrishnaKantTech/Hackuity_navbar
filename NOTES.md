@@ -1991,6 +1991,7 @@ The tab has to be driven with dispatched `scroll` events. Chrome suspends
 feature hangs off is rAF-throttled, so a scripted `scrollTo` in a tab that is
 not being painted never reaches it.
 
+
 # 24 · Closing the panel on a sideways exit (v1.8.1)
 
 ## 24.1 The bug
@@ -2066,3 +2067,206 @@ Two traps in the harness, both worth knowing next time:
   aimed at a CSS coordinate lands 13% off. Calibrate with one `mousemove`
   listener before aiming at anything narrower than a panel.
 
+
+# 25 · The frosted backdrop behind the drawer (v1.9.0)
+
+## 25.1 The ask
+
+Figma's "Mobile – Nav close" frame puts a backdrop between the page and the
+open drawer:
+
+```css
+background: var(--Overlays-White-Alpha-9, rgba(255, 255, 255, 0.70));
+backdrop-filter: blur(10px);            /* effect style "BG Blur" */
+```
+
+The page shows through, whitened and blurred — the standalone logo included.
+The component's scrim was `rgba(32, 32, 32, .28)`, a dim, kept literal on
+purpose (§ 17: "a dark scrim reads correctly in both modes").
+
+## 25.2 The variable
+
+"Overlays / White Alpha 9" is already in the site's **Color** collection, and
+already carries the navbar's dark value from § 18:
+
+| | |
+|---|---|
+| name | `White-Alpha-9` |
+| id | `variable-5c9af05e-a39c-4822-8593-73070cb1ed65` |
+| CSS | `--_color---white-alpha-9` |
+| Base | `rgba(255, 255, 255, 0.7)` |
+| Dark | `rgba(253, 253, 234, 0.1)` |
+
+`nav.css` has aliased it as `--nv-white-alpha-9` since v1.5.0 for the bar
+pill, declared on the four component roots — `.nv-scrim` among them — so the
+lookup already happens inside `.dark-theme`. The scrim just points at it:
+
+```css
+.nv-scrim {
+  background: var(--nv-white-alpha-9);
+  backdrop-filter: blur(var(--nv-scrim-blur));   /* 10px, section 1 */
+  …
+}
+```
+
+That block sits in section 7, `@media (max-width:767px)`, so it is the
+**mobile** drawer's backdrop only — the tablet drawer keeps the base dim
+(`--nv-scrim-bg`, still literal, § 17). `--nv-scrim-blur` is a `nav.css`
+token, not a Nav variable: nothing in Webflow reads it, because nothing in
+Webflow can — see below.
+
+## 25.3 Why the rule stays whole in nav.css
+
+§ 21 left `.nv-scrim` out of the Style-panel port because there was nothing to
+write into: the element had been deleted from the Designer (§ 13.5). Restoring
+it raised the question again, and the answer is still "keep it here":
+
+- `backdrop-filter` has no Style-panel equivalent (§ 21.1's table), so the
+  half that makes it a *frosted* backdrop could never move.
+- The § 21 tooling emits `nav-panel.css` from the plan plus the *pre-strip*
+  `nav.css`; it cannot produce a rule that did not exist at the import, so a
+  Webflow-side scrim style would have to be mirrored by hand — the exact drift
+  § 21.4 was built to prevent.
+- The colour is still the Webflow variable at runtime, which is the property
+  that matters: retint White Alpha 9 in the Variables panel and the backdrop
+  follows, in both modes.
+
+So the `nv-scrim` class in Webflow is **empty** — created only so the element
+can carry it. Do not give it properties; anything put there is shadowed by the
+CDN sheet at equal specificity (§ 21.3).
+
+## 25.4 The element, restored in Webflow
+
+The `navbar` component (`a9f0ac1b-05ec-daf1-8168-a101288a0a4f`, 15 instances)
+had no `[data-nav-el="scrim"]` at all — `nav.js` guards it, so the drawer
+simply had no backdrop and no click-outside-to-close on the live site. Added
+through the MCP, unpublished:
+
+| | |
+|---|---|
+| style | `nv-scrim`, id `adcc8950-db52-9b04-0de3-b83ff46980ca`, no properties |
+| element | `9ea3b357-6850-7f75-ff8d-d1ef8d639588`, a Div Block |
+| class | `nv-scrim` |
+| attributes | `data-nav-el="scrim"`, `hidden="hidden"` |
+| position | after `.nv-wrap`, before the `nv-script` embed — `nav.html`'s order |
+
+Stacking is unchanged: `.nv-logo--standalone` 98 < `.nv-scrim` 99 < `.nv-wrap`
+100, so the standalone logo sits *under* the backdrop and blurs with the page,
+which is how the frame draws it.
+
+It goes live only when the site is published **and** the two embeds point at a
+tag that carries this `nav.css` — the scrim needs both the element and the
+rule.
+
+## 25.5 Verified
+
+`embed.html`, drawer opened from the bar:
+
+| | |
+|---|---|
+| 500 wide (mobile), open | `rgba(255,255,255,.698)`, `blur(10px)`, opacity `1`, rect `0 0 500 667` |
+| 1000 wide (tablet), open | `rgba(32,32,32,.28)`, `backdrop-filter: none`, opacity `1` |
+| z-index | `99` at both |
+
+The `.698` is the fallback (no Webflow variables on the local host); on the
+site it resolves to the variable. Not yet verified on the site itself — that
+needs the publish.
+
+## 25.6 Tablet keeps the dim
+
+The scrim is one element for tablet and mobile. The first cut frosted both;
+Krishna confirmed the backdrop is for screens under 768 only, so the frost
+moved into section 7 and the base rule went back to the literal dim. On the
+live site that dim is *new* too — the element had been gone since § 13.5 — so
+the tablet drawer now has a scrim again where it recently had none.
+
+
+# 26 · A home link in the mobile drawer (v1.9.0)
+
+## 26.1 The ask
+
+With the drawer open on a phone there was no way to the home page: the bar at
+the bottom holds Book a Demo and the ✕, and the standalone logo at the top of
+the page sits *under* the scrim (98 < 99 — § 25.4), whose click closes the
+drawer. Figma's "Mobile – Nav Open" (`158:1212`) puts a logo at the top of the
+drawer card:
+
+```
+Menu            x 16  y 207  370 × 587
+  Frame 1                    370 × 91      <- 24 + 43 + 24
+    Logo        x 74  y 24   222 × 43      <- (370 − 222) / 2 = 74: centred
+  HyHorizontalMenuItem × 6   370 × 76
+```
+
+Same size as `.nv-logo--standalone`, which is what Krishna asked for. The six
+sub-screen frames (`167:4529`, `167:6379`, `167:6727`, `167:6812`, `167:7043`)
+open straight on their group list at `y 24` — no logo on drill-in.
+
+## 26.2 Where it went
+
+A third copy of the logo, first child of `.nv-body`, before `.nv-menu`:
+
+```html
+<a class="nv-logo nv-logo--drawer" href="/" aria-label="Hackuity — home">
+  <span class="nv-logo-mark" aria-hidden="true"><svg …/></span>
+  <span class="nv-logo-word">hackuity</span>
+</a>
+```
+
+Not inside `.nv-menu`: that is `role="list"`, and a link in it that is not a
+`listitem` gets announced as a bogus eighth entry. Being a sibling costs one
+runtime-state rule instead — `.nv-body.nv-is-drilled .nv-logo--drawer
+{ display:none }` in `nav.css` § 7, next to the one that hides the list.
+
+No `data-nav-el`. `nav.js` has nothing to do with it: the body's click handler
+already closes the drawer on any `a[href]` inside it, and on mobile the sizer
+measures `.nv-body`'s `scrollHeight`, which includes a first child's margins
+because the body is a BFC (`position:absolute; overflow:hidden`). The drawer
+therefore grows by exactly the 91px the frame shows — 6 × 76 + 40 + 91 = 587,
+the Menu height in Figma.
+
+## 26.3 Look in Webflow, state in nav.css
+
+Same split as every other logo variant (§ 21):
+
+| | |
+|---|---|
+| `.nv-logo.nv-logo--drawer`, base | `display: none` |
+| `small` (≤ 767) | `display: block; width: 222px; height: 43px; font-size: 43px; margin: space-5 auto` |
+| Webflow style id | `252ad9da-fef0-4f9d-f4f4-b2b4b5bbca95`, combo under `nv-logo` |
+| `nav-panel.css` | both blocks hand-added — the emitter reads the v1.7.0 plan and cannot produce them; the file header now says so |
+| `nav.css` § 7 | the drill-in hide |
+
+Margins rather than padding on the link: `.nv-logo-mark` / `.nv-logo-word` are
+absolutely positioned in percentages of the link's padding box, so padding
+would enlarge the box and shift the lockup.
+
+## 26.4 The element in Webflow
+
+Added to the `navbar` component through the MCP, unpublished, as the first
+child of `[data-nav-el="body"]` (`…a101288a0a6d`):
+
+| | |
+|---|---|
+| link | `b34e8f6d-5632-f5f2-af64-3ad8889a2dd2`, Link Block, `nv-logo nv-logo--drawer`, URL `/`, `aria-label="Hackuity — home"` |
+| mark | `8770bf1b-…-63f2025ed142`, DOM `span.nv-logo-mark`, `aria-hidden="true"` → embed `bffcf12c-…-484cc7c65725` carrying the standalone mark's SVG verbatim |
+| word | `86a6bce1-…-a6702944ddf5`, DOM `span.nv-logo-word` → "hackuity" |
+
+One difference from the standalone logo, deliberate: this one is a real
+Webflow URL link (`linkType: url, href: /`); the standalone carries `href` as a
+custom attribute with `linkType: none`, a leftover of the v1.1.0 build.
+
+## 26.5 Verified
+
+`embed.html` at 420 × 723, drawer open:
+
+| | |
+|---|---|
+| logo rect | `x 99, y 40, 222 × 43` — body starts at 16, so 24 down and (388 − 222) / 2 = 83 in: centred |
+| first row | `y 107` = 40 + 43 + 24 |
+| computed | `display:block; font-size:43px; margin: 24px 83px` |
+| drill into AI-Platform | `display:none`, panel at the body's top |
+| back | `display:block`, `y 40` again |
+| 1000 and 1400 wide | `display:none` at both |
+
+Not yet on the site — needs the tag bump and a publish, like § 25.

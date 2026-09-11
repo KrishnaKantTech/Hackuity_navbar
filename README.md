@@ -59,9 +59,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.1/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.0/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.8.1/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.9.0/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
@@ -104,8 +104,14 @@ data attributes, and those must survive the conversion:
 | `data-nav-el="item"` + `data-nav-panel="<key>"` | one row — a `div` with `role="listitem"` |
 | `data-nav-el="link"` | the `<button>`/`<a>` inside an item |
 | `data-nav-el="toggle"` / `"toggle-label"` | the hamburger and its text |
-| `data-nav-el="scrim"` | the full-page dim layer |
-| `data-nav-el="logo-standalone"` | the mobile logo above the drawer |
+| `data-nav-el="scrim"` | the full-page layer behind the drawer — a dim on tablet, a frosted backdrop on mobile |
+| `data-nav-el="logo-standalone"` | the mobile logo at the top of the page |
+
+The logo exists three times, one shown at a time: `.nv-logo--inbar` (desktop, tablet),
+`.nv-logo--standalone` (mobile, page top — under the scrim while the drawer is open) and
+`.nv-logo--drawer` (mobile, first thing in the open drawer, 222 × 43 centred with 24px above and
+below — the home link, since the scrim covers the standalone one). The drawer copy carries no
+`data-nav-el`: `nav.js` never touches it. It hides on drill-in; the sub-screens have no logo.
 
 `data-nav-state` is written by JS and read by CSS to swap the hamburger / ✕ / back icons.
 `data-nav-icon` marks the ~30 icon tiles for the SVG swap that is still outstanding.
@@ -165,7 +171,7 @@ Leaving the panel in **any** direction closes it too. The leave is bound to
 `[data-nav-el="shell"]`, the container-capped box the pill and the panel
 actually fill — not to the `<header>`, which is a fixed full-width strip
 (`left:0; right:0`) whose side gutters count as "still inside". Pointer exits
-to the left or right of the panel land in those gutters, and until v1.8.1 only
+to the left or right of the panel land in those gutters, and until v1.9.0 only
 an exit below (or above) the panel closed it.
 
 ### The component slot
@@ -204,7 +210,15 @@ frame (`4423:6218`): **White Alpha 9** → `rgba(253,253,234,.1)` (the bar fill)
 `#323232` (the pill glow and `.nv-split`). Both keep their original Base values. See NOTES.md § 18.
 
 Two colours are literal on purpose: `--nv-accent-contrast` (white label on Accent 9, which does not
-flip, so it must not either) and `--nv-scrim-bg` (a dark scrim reads right in both modes).
+flip, so it must not either) and `--nv-scrim-bg` (the tablet dim reads right in both modes).
+
+Below 768 the scrim is not a dim: the mobile drawer's backdrop is **White Alpha 9 over a 10px
+blur** — Figma's "Overlays / White Alpha 9" + "BG Blur" — bound to the same
+`--_color---white-alpha-9` the bar pill uses, so it takes the variable's Dark value with everything
+else. The blur is `--nv-scrim-blur` in `nav.css`. The whole `.nv-scrim` rule lives in `nav.css`:
+the Style panel cannot express `backdrop-filter`, so the `nv-scrim` class in Webflow is
+deliberately empty and exists only so the element can carry it. Tint the backdrop from the
+Variables panel, not the Style panel.
 
 Two more things Webflow must not undo:
 

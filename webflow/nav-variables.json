@@ -38,6 +38,6 @@
     "--nv-dur, --nv-ease, --nv-swap-*": "no Webflow variable type for ms or cubic-bezier; transitions stay in nav.css",
     "--nv-bp-tablet, --nv-bp-mobile": "nav.js reads these unitless from computed style; must stay in nav.css",
     "colour tokens (--nv-accent-*, --nv-text-*, --nv-surface, ...)": "already aliases of the Color collection; step 2 binds Color variables directly to properties",
-    "--nv-shadow, --nv-accent-contrast, --nv-scrim-bg": "composite or deliberately literal; stay in nav.css"
+    "--nv-shadow, --nv-accent-contrast, --nv-scrim-bg, --nv-scrim-blur": "composite, deliberately literal, or read by nav.css alone; stay in nav.css"
   }
 }

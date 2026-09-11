@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.8.1
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.9.0
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -67,7 +67,7 @@
    4. Load order: this file AFTER Webflow's own CSS.
 
    <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.8.1/nav.css">
+         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.9.0/nav.css">
    ========================================================================= */
 
 
@@ -154,6 +154,11 @@
   /* horizontal only — the spacing between links. 24 here because the tablet
      rail is 193px wide and has the room. Desktop squeezes it: see section 6. */
   --nv-blur: 20px;
+  --nv-scrim-blur: 10px;
+  /* the mobile backdrop behind the drawer — Figma's "BG Blur" effect, half
+     the bar's. Not a Nav variable: the scrim is styled entirely here (the
+     Style panel cannot express backdrop-filter), so nothing in Webflow reads
+     it. Used in section 7 only. */
   --nv-ease: cubic-bezier(.4, 0, .2, 1);
   --nv-dur: 300ms;
 
@@ -233,7 +238,14 @@
    Three colours have no variable and stay literal on purpose:
      --nv-accent-contrast  white button label; it sits on Accent 9, which is
                            the same in both modes, so it must NOT flip.
-     --nv-scrim-bg         a dark page scrim reads correctly in both modes.
+     --nv-scrim-bg         the TABLET dim; a dark scrim reads correctly in
+                           both modes. Below 768 the scrim is not a dim at
+                           all — section 7 swaps it for Figma's "Overlays /
+                           White Alpha 9" over a blur, through the same
+                           --nv-white-alpha-9 the bar pill uses, so that one
+                           follows the variable's Dark value. `.nv-scrim` is
+                           in the selector list below precisely so that
+                           lookup happens inside `.dark-theme`.
      .nv-promo-media       has no fill of its own — it uses --nv-surface.
    ========================================================================= */
 .nv-skip-link,
@@ -397,6 +409,10 @@
    The box is 175.535 x 34 (Figma I153:845;5531:23300) and the children are
    percentages of it, so the mobile 222 x 43 lockup is the same asset at a
    bigger font-size. Edit .nv-logo / .nv-logo-mark / .nv-logo-word in Webflow.
+   Three placements, one shown at a time: --inbar (desktop, tablet), and on
+   mobile --standalone at the top of the page plus --drawer at the top of the
+   open drawer (v1.9.0). The one thing this file adds for the drawer copy is a
+   runtime-state rule in section 7 — it goes with the list on drill-in.
    ========================================================================= */
 
 
@@ -636,6 +652,9 @@ a.nv-card:hover {
   height: 404px
 }
 
+/* The page scrim behind the tablet drawer: a dim. Section 7 restyles it for
+   mobile, where the Figma frame frosts the page instead. z-index 99 sits
+   under .nv-wrap (100) and over .nv-logo--standalone (98). */
 .nv-scrim {
   position: fixed;
   inset: 0;
@@ -815,6 +834,19 @@ a.nv-card:hover {
     transition: height var(--nv-dur) var(--nv-ease);
   }
 
+  /* backdrop: Figma's "Overlays / White Alpha 9" (70% white) over a 10px
+     blur ("BG Blur"), so the page reads as frosted rather than dimmed. The
+     colour is the Webflow variable, through the alias declared on this
+     element in 1b; the blur is --nv-scrim-blur (section 1). The standalone
+     logo is z-index 98, under this, so it blurs with the page — which is how
+     the frame draws it. The base opacity transition fades the blur in with
+     the colour. Mobile only: the tablet drawer keeps the dim above. */
+  .nv-scrim {
+    background: var(--nv-white-alpha-9);
+    -webkit-backdrop-filter: blur(var(--nv-scrim-blur));
+    backdrop-filter: blur(var(--nv-scrim-blur));
+  }
+
   /* FIX — the drawer is the scroller on mobile.
      This overrides `.nv-body.nv-is-scrollable{overflow:hidden}` from the tablet
      block above (equal specificity, later source order). Without it the tablet
@@ -843,6 +875,15 @@ a.nv-card:hover {
   }
 
   .nv-body.nv-is-drilled .nv-menu {
+    display: none
+  }
+
+  /* The drawer logo is a sibling of the list, not part of it (a link inside
+     role="list" would be announced as a bogus eighth item), so it needs its
+     own drill-in rule. The Figma sub-screens (167:4529 etc.) open straight on
+     their group list — no logo. Its size and centring are in the Style panel
+     (.nv-logo.nv-logo--drawer, mirrored in nav-panel.css). */
+  .nv-body.nv-is-drilled .nv-logo--drawer {
     display: none
   }
 

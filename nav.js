@@ -1,10 +1,10 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.js  ·  v1.10.0
+   HACKUITY NAVBAR  ·  nav.js  ·  v1.10.1
    ----------------------------------------------------------------------------
    No dependencies, no jQuery, no build step. Drop it in before </body>:
 
    <script defer
-     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.0/nav.js"></script>
+     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.1/nav.js"></script>
 
    The bar pill never changes height. The panel surface behind it is animated to
    the active panel's height, so switching heads morphs the mega-menu rather

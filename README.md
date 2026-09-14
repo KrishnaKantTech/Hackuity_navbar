@@ -15,10 +15,16 @@ NOTES.md    Figma measurements, decisions, verification log, porting map
 ```
 
 ## For Releasing a new version:
-1. git add -A && git commit -m "vX.X.X Navbar CSS Update"
-2. git push
-3. git tag -a vX.X.X -m "vX.X.X Navbar CSS Update" && git push origin vX.X.X
-4. URL will be like https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@vX.X.X/nav.css
+```
+tools/release.sh vX.Y.Z "What changed"
+```
+One command: bumps the version in the file headers and CDN URLs, runs
+`tools/regen.py`, commits, tags, pushes, and prints the two new jsDelivr URLs.
+Paste those into Webflow → Site Settings → Custom Code and publish.
+
+By hand, that is: bump `vX.Y.Z` in `nav.css` / `nav.js` / `nav.html` / this
+file → `python3 tools/regen.py` → `git add -A && git commit -m "vX.Y.Z …"` →
+`git tag vX.Y.Z && git push origin main --tags`.
 
 ## Testing the navbar locally
 Open `embed.html` in a browser to see it. Resize past 1440 / 1280 / 768 / 480 to cross the breakpoints.
@@ -59,9 +65,9 @@ copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
 embeds bracket the markup:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.0/nav.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1/nav.css">
 …the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.0/nav.js"></script>
+<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1/nav.js"></script>
 ```
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`

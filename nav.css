@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.10.0
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.10.1
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -67,7 +67,7 @@
    4. Load order: this file AFTER Webflow's own CSS.
 
    <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.0/nav.css">
+         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.1/nav.css">
    ========================================================================= */
 
 
@@ -195,7 +195,7 @@
                          as something the page is doing TO you.
        --nv-reveal-ease  decelerate, no overshoot. A spring on a nav surface
                          reads as a toy; this arrives fast and settles. */
-  --nv-reveal-at: 50vh;
+  --nv-reveal-at: 0;
   --nv-reveal-hyst: 40px;
   --nv-reveal-dur: 360ms;
   --nv-reveal-ease: cubic-bezier(.16, 1, .3, 1);
@@ -569,16 +569,16 @@
   transition: none;
 }
 
-.nv-panels[data-nav-swap="next"] > .nv-panel.nv-is-enter {
+.nv-panels[data-nav-swap="next"]>.nv-panel.nv-is-enter {
   transform: translate3d(var(--nv-swap-shift), 0, 0)
 }
 
-.nv-panels[data-nav-swap="prev"] > .nv-panel.nv-is-enter {
+.nv-panels[data-nav-swap="prev"]>.nv-panel.nv-is-enter {
   transform: translate3d(calc(var(--nv-swap-shift) * -1), 0, 0)
 }
 
 /* opening from closed reads as an unfold, not a sideways swipe */
-.nv-panels[data-nav-swap="open"] > .nv-panel.nv-is-enter {
+.nv-panels[data-nav-swap="open"]>.nv-panel.nv-is-enter {
   transform: translate3d(0, calc(var(--nv-swap-rise) * -1), 0)
 }
 
@@ -603,17 +603,17 @@
   opacity: 0
 }
 
-.nv-panels[data-nav-swap="next"] > .nv-panel.nv-is-leave.nv-is-out {
+.nv-panels[data-nav-swap="next"]>.nv-panel.nv-is-leave.nv-is-out {
   transform: translate3d(calc(var(--nv-swap-shift) * -1), 0, 0)
 }
 
-.nv-panels[data-nav-swap="prev"] > .nv-panel.nv-is-leave.nv-is-out {
+.nv-panels[data-nav-swap="prev"]>.nv-panel.nv-is-leave.nv-is-out {
   transform: translate3d(var(--nv-swap-shift), 0, 0)
 }
 
 /* closing: the surface collapsing is the movement. A slide on top of it just
    fights the height transition, so the last panel only fades. */
-.nv-panels[data-nav-swap="close"] > .nv-panel.nv-is-leave.nv-is-out {
+.nv-panels[data-nav-swap="close"]>.nv-panel.nv-is-leave.nv-is-out {
   transform: none
 }
 
@@ -820,14 +820,14 @@ a.nv-card:hover {
     transform: translateY(calc(100% + var(--nv-space-5) + var(--nv-space-4)));
     visibility: hidden;
     transition: transform var(--nv-reveal-dur) var(--nv-reveal-ease),
-                visibility 0s linear var(--nv-reveal-dur);
+      visibility 0s linear var(--nv-reveal-dur);
   }
 
   .nv-wrap.nv-is-revealed {
     transform: none;
     visibility: visible;
     transition: transform var(--nv-reveal-dur) var(--nv-reveal-ease),
-                visibility 0s linear 0s;
+      visibility 0s linear 0s;
   }
 
   .nv-menu-btn {

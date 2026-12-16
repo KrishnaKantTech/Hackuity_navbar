@@ -1,5 +1,5 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.css  ·  v1.10.1
+   HACKUITY NAVBAR  ·  nav.css  ·  v1.11.0
    ----------------------------------------------------------------------------
    Variant B — the bar pill NEVER changes height (74 desktop / 80 tablet+mobile).
    The mega-menu is a separate surface behind it, tucked up by the amount Figma
@@ -39,7 +39,7 @@
        `nv-is-*` combos, descendant selectors, the panel crossfade, and the
        mobile scroll reveal (section 7)
      · transitions (durations and easings come from --nv-* tokens)
-     · --nv-shadow, backdrop-filter, grid-template-areas, @font-face,
+     · --nv-shadow, backdrop-filter, grid-template-areas,
        prefers-reduced-motion
    `nav-panel.css` is a generated local mirror of the Webflow half, so
    embed.html and preview.html still render standalone. It is NOT shipped.
@@ -65,41 +65,20 @@
    3. State is expressed only as `nv-is-*` classes and `data-nav-*` attributes,
       both written by nav.js. No `:has()`, no container queries.
    4. Load order: this file AFTER Webflow's own CSS.
-
-   <link rel="stylesheet"
-         href="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.1/nav.css">
+   5. It ships INLINE: `tools/build.py` strips the comments and writes
+      dist/nav-css.embed.html, pasted into the navbar's `nv-css` Code Embed.
+      No CDN, no outside host.
    ========================================================================= */
 
 
 /* ============================================================================
    0. FONTS
-   Relative URLs — on jsDelivr they resolve next to this file, so `fonts/` must
-   ship in the same tag. Delete this whole block if Webflow hosts Aeonik.
-   TODO Aeonik-Bold is still .otf (~161KB); convert to woff2 before launch.
+   None declared here. Webflow hosts Aeonik (Site settings → Fonts, family
+   "Aeonik", weights 300–900) and this file only names it in --nv-font, using
+   400 / 500 / 700. Declaring the faces here as well only produced three 404s
+   per page, because the relative `fonts/` paths resolve against the page once
+   the CSS is inline (v1.11.0).
    ========================================================================= */
-@font-face {
-  font-family: "Aeonik";
-  src: url("fonts/Aeonik-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap
-}
-
-@font-face {
-  font-family: "Aeonik";
-  src: url("fonts/Aeonik-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap
-}
-
-@font-face {
-  font-family: "Aeonik";
-  src: url("fonts/Aeonik-Bold.otf") format("opentype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap
-}
 
 
 /* ============================================================================

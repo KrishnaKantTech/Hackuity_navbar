@@ -14,7 +14,12 @@
   /* ── HOST PAGE ONLY — none of this ships with the component ──────────────
      nav.css no longer styles `body` at all (Webflow owns that), so the page
      background that used to live inside the mobile media query now sits here,
-     where a host page belongs. */
+     where a host page belongs.
+     Aeonik comes from the live site's own Webflow font uploads (served with
+     CORS `*`), the same files hackuity.ai uses. nav.css declares no faces. */
+  @font-face{font-family:"Aeonik";src:url("https://cdn.prod.website-files.com/6a86e5704d6ac142825f147a/6a8821e9efbecbbb33aed268_Aeonik-Regular.otf") format("opentype");font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:"Aeonik";src:url("https://cdn.prod.website-files.com/6a86e5704d6ac142825f147a/6a882201527ae6c36074ad87_Aeonik-Medium.otf") format("opentype");font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:"Aeonik";src:url("https://cdn.prod.website-files.com/6a86e5704d6ac142825f147a/6a881ca28dba51dcb1c936ad_aeonik-bold.otf") format("opentype");font-weight:700;font-style:normal;font-display:swap}
   body{margin:0;font-family:"Aeonik",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#5c5768}
   .host{padding:190px 64px 120px}
   .host h1{margin:0 0 10px;font-size:40px;line-height:1.1;letter-spacing:-.025em;color:#1d0443}
@@ -30,13 +35,14 @@
 <body>
 
 <!-- ============================================================================
-     HACKUITY NAVBAR  ·  nav.html  ·  v1.10.1
+     HACKUITY NAVBAR  ·  nav.html  ·  v1.11.0
      Structure reference. This is the one-time conversion source for Webflow —
-     rebuild this tree with native Webflow elements, then let nav.css / nav.js
-     ride along from the CDN. Nothing here is generated at runtime.
+     rebuild this tree with native Webflow elements, then paste nav.css / nav.js
+     in as the two embeds below. Nothing here is generated at runtime.
 
-       <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1/nav.css">
-       <script defer      src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1/nav.js"></script>
+       nav.css / nav.js ship INLINE, as two Code Embeds right after the
+       header: dist/nav-js.embed.html (`nv-script`) and dist/nav-css.embed.html
+       (`nv-css`), both built by tools/build.py. Nothing comes from a CDN.
 
      THIS FILE IS THE ONE-TIME SOURCE. As of v1.1.0 the structure is built as
      native Webflow elements through the Webflow MCP, and Webflow owns it from

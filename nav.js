@@ -1,10 +1,10 @@
 /* ============================================================================
-   HACKUITY NAVBAR  ·  nav.js  ·  v1.10.1
+   HACKUITY NAVBAR  ·  nav.js  ·  v1.11.0
    ----------------------------------------------------------------------------
-   No dependencies, no jQuery, no build step. Drop it in before </body>:
-
-   <script defer
-     src="https://cdn.jsdelivr.net/gh/OWNER/REPO@v1.10.1/nav.js"></script>
+   No dependencies, no jQuery. Ships INLINE: `tools/build.py` strips the
+   comments and writes dist/nav-js.embed.html, which is pasted into the
+   navbar's `nv-script` Code Embed in Webflow. Nothing is fetched from a CDN,
+   so the site depends on no outside host for it (and needs no SRI hash).
 
    The bar pill never changes height. The panel surface behind it is animated to
    the active panel's height, so switching heads morphs the mega-menu rather
@@ -55,7 +55,17 @@
    Breakpoints come from --nv-bp-tablet / --nv-bp-mobile in nav.css, so the
    media queries and this script cannot drift apart.
    ========================================================================= */
-(function () {
+(function (boot) {
+  /* An inline script runs the moment it is parsed, and on the site the
+     `nv-css` embed comes AFTER this one. Wait for the whole document, which is
+     exactly what `defer` used to give. Under `defer` (embed.html) readyState
+     is already 'interactive' here, so this runs at once, as before. */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})(function () {
   'use strict';
 
   /* ---------- the only class names this file knows ---------- */
@@ -715,4 +725,4 @@
   })();
 
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyHeight);
-})();
+});

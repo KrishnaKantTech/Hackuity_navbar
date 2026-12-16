@@ -20,12 +20,13 @@ Every number in `nav.css` was read from the file via the Figma MCP server. Nothi
 ```
 nav.html      structure reference — ONE DOM for all breakpoints. The one-time
               conversion source for Webflow; not shipped to the CDN.
-nav.css       ships to the CDN. Tokens → desktop base → max-width 1619/767/479
-nav.js        ships to the CDN. No dependencies, no jQuery
+nav.css       source of the `nv-css` embed. Tokens → desktop base → max-width 1619/767/479
+nav.js        source of the `nv-script` embed. No dependencies, no jQuery
+dist/         the two inline embeds, built by tools/build.py (§ 30)
 embed.html    demo host page — generated from nav.html, not hand-edited
 preview.html  all three breakpoints side by side in iframes
-fonts/        Aeonik Regular + Medium (woff2), Bold (otf)
 ```
+(Until v1.10.1 nav.css / nav.js shipped from jsDelivr and `fonts/` held Aeonik. § 30.)
 
 ## 0. Architecture — fixed pill, panel behind
 
@@ -2441,3 +2442,51 @@ state `back`) and stayed. One trap on the way: a stale cached `nav-panel.css`
 without § 28's `.nv-shell { z-index: 100 }` put the scrim over the rail and
 every rail tap closed the drawer — hard-reload before trusting a tablet
 reading against a local server.
+
+
+# 30 · Off jsDelivr, fonts back to Webflow (v1.11.0)
+
+## 30.1 The ask
+
+Client ticket #1, 2026-12-16. hackuity.ai loaded nav.js from
+`cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1`: a personal repo
+Hackuity does not control, no SRI. And the nav CSS, pasted inline into the
+`nv-css` embed, still carried the `@font-face` block with relative `fonts/`
+URLs: three 404s per page (`/fonts/Aeonik-*`), plus the `OWNER/REPO` and
+"convert to woff2" comments in the page source.
+
+## 30.2 What the live page was (fetched 2026-12-16)
+
+- `</header>` → `nv-script` embed (jsDelivr `<script defer>`) → `nv-css` embed
+  (all of nav.css, comments included, 36,986 chars).
+- Webflow's shared CSS already declares Aeonik 300 / 400 / 500 / 700 / 900
+  (`.otf`, CORS `*`). nav.css only uses 400 / 500 / 700.
+- No CSP header, so inline `<script>` is allowed.
+
+## 30.3 What changed
+
+- **Both embeds are inline now.** `tools/build.py` strips comments and
+  indentation and writes `dist/nav-js.embed.html` (13.6k chars) and
+  `dist/nav-css.embed.html` (10.0k). One version-stamp comment each. Webflow's
+  embed limit is 50k. No CDN, so no SRI to maintain.
+- **nav.js boots on `DOMContentLoaded`** when the document is still loading.
+  Inline, it would otherwise run before the `nv-css` embed after it is parsed.
+  Under `defer` the guard is a no-op, so `embed.html` behaves as before.
+- **No `@font-face` in nav.css.** Webflow serves Aeonik. `fonts/` is gone
+  from the repo (a commercial font in a public repo). `embed.html` points
+  local previews at the live site's Webflow uploads.
+- `regen.py` runs `build.py` first and puts the inline embeds in
+  `webflow/htmltoflow.html` (45.4k). `release.sh` no longer prints CDN URLs.
+
+## 30.4 Verified
+
+- **Stripping changes no code:** the output is byte-identical to an
+  independent regex strip, and every kept line is the source line minus its
+  comment, in order. The stripper steps over strings and the six regex
+  literals (`/vh$/` …). The stripped script parses (`new Function`).
+- **Same behaviour, headless Chrome 1440 / 1024 / 390.** Page A: `embed.html`
+  with v1.10.1's nav.js under `defer`. Page B: the `dist/` embeds pasted after
+  `</header>` in the live order (script, then CSS). Hover head 0, hover head 1,
+  leave; Menu, drill in, back, close. State, panel heights and bar rect
+  recorded after each step: A and B identical at all three widths.
+- Fonts on page B: Aeonik 400 / 500 / 700 `loaded`, no `fonts/` request.

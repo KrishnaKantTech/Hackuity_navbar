@@ -3,14 +3,14 @@
 Standalone navbar component for the Hackuity Webflow site. No dependencies, no build step.
 
 ```
-nav.css     ships to the CDN — the half Webflow's Style panel cannot express
+nav.css     source of the `nv-css` embed — the half Webflow's Style panel cannot express
 nav-panel.css  GENERATED mirror of the Webflow half; local previews only, never shipped
-nav.js      ships to the CDN
+nav.js      source of the `nv-script` embed
+dist/       GENERATED — the two Code Embeds the live site runs, comments stripped
 nav.html    structure reference — the one-time conversion source for Webflow
 embed.html  demo host page (generated from nav.html)
-webflow/htmltoflow.html  Code Embed payload for the fallback page — CDN link + markup + CDN script
+webflow/htmltoflow.html  markup + both inline embeds — the one-embed fallback, see below
 preview.html  all three breakpoints side by side
-fonts/      Aeonik Regular + Medium (woff2), Bold (otf)
 NOTES.md    Figma measurements, decisions, verification log, porting map
 ```
 
@@ -18,13 +18,13 @@ NOTES.md    Figma measurements, decisions, verification log, porting map
 ```
 tools/release.sh vX.Y.Z "What changed"
 ```
-One command: bumps the version in the file headers and CDN URLs, runs
-`tools/regen.py`, commits, tags, pushes, and prints the two new jsDelivr URLs.
-Paste those into Webflow → Site Settings → Custom Code and publish.
+One command: bumps the version in the file headers, runs `tools/regen.py`
+(which runs `tools/build.py`), commits, tags and pushes. Then paste the two
+files in `dist/` into the navbar's Code Embeds (below) and publish.
 
-By hand, that is: bump `vX.Y.Z` in `nav.css` / `nav.js` / `nav.html` / this
-file → `python3 tools/regen.py` → `git add -A && git commit -m "vX.Y.Z …"` →
-`git tag vX.Y.Z && git push origin main --tags`.
+By hand, that is: bump `vX.Y.Z` in `nav.css` / `nav.js` / `nav.html` →
+`python3 tools/regen.py` → `git add -A && git commit -m "vX.Y.Z …"` →
+`git tag vX.Y.Z && git push origin main --tags` → paste → publish.
 
 ## Testing the navbar locally
 Open `embed.html` in a browser to see it. Resize past 1440 / 1280 / 768 / 480 to cross the breakpoints.
@@ -38,7 +38,7 @@ is still here.
 |---|---|---|
 | **Structure** | Webflow | One-time conversion of `nav.html` into native elements |
 | **Look** | Webflow Style panel | 93 rules — layout, spacing, radius, type, colour — bound to the `Nav` and `Color` variable collections. **Edit in the Designer.** |
-| **Machinery** | this repo → jsDelivr | `nav.css` + `nav.js`. Baseline, state, motion, transitions, `@font-face`. Version-tagged, never edited in Webflow. |
+| **Machinery** | this repo → two Webflow Code Embeds | `nav.css` + `nav.js`, built into `dist/`. Baseline, state, motion, transitions. Version-tagged, edited here, never in Webflow. |
 | **Nav items** | static markup | CMS binding is **on hold** — seven hard-coded links |
 
 What could not move, and why: the component baseline has to load *after*
@@ -60,25 +60,33 @@ generated snapshot — after editing styles in the Designer, regenerate it.
 
 ## Install in Webflow
 
-The navbar carries its own loaders, so there is nothing to add to Custom Code —
-copy the **Hackuity Navbar** wrapper to a page and it works. Inside it, two HTML
-embeds bracket the markup:
+The navbar carries its own code, so there is nothing to add to Custom Code —
+copy the **Hackuity Navbar** wrapper to a page and it works. Right after the
+`</header>` it holds two Code Embeds, and since **v1.11.0 both are inline**:
 
-```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1/nav.css">
-…the navbar…
-<script defer src="https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@v1.10.1/nav.js"></script>
-```
+| Embed | Paste in | Size |
+|---|---|---|
+| `nv-script` | `dist/nav-js.embed.html` — a `<script>` | ~13.6k chars |
+| `nv-css` | `dist/nav-css.embed.html` — a `<style>` | ~10k chars |
+
+Webflow's limit is 50,000 per embed. Paste the whole file, tags included.
+
+**Nothing is fetched from GitHub or jsDelivr any more.** Until v1.10.1 the
+script came from `cdn.jsdelivr.net/gh/KrishnaKantTech/…`, a personal repo
+Hackuity does not control, with no SRI hash. Inline, the code lives in
+Hackuity's own Webflow project, so there is no outside host to trust and no
+hash to keep in step. `nav.js` waits for `DOMContentLoaded` itself, which is
+what `defer` used to do, so the `nv-css` embed coming after it is fine.
 
 **Load these once per page.** Custom Code *and* the wrapper means two `nav.js`
 instances fighting over the same inline height, which silently kills the
 mega-menu height animation — NOTES.md § 12.9.
 
-Pin a **tag**, never `@main` — jsDelivr caches aggressively and an untagged URL would let any push
-edit the live site. To release: commit, `git tag v1.1.2`, `git push --tags`, bump the URLs.
-
-`nav.css` loads Aeonik with relative URLs, so `fonts/` must ship inside the same tag. Delete that
-`@font-face` block if Webflow hosts the font instead.
+**Fonts are Webflow's.** `nav.css` declares no `@font-face`; it names
+`"Aeonik"` in `--nv-font`, and Webflow serves it (Site settings → Fonts,
+weights 300–900). The old block used relative `fonts/…` URLs, which 404'd three
+times per page once the CSS was inline. The font files are no longer in this
+repo. `embed.html` borrows the live site's uploads for local previews.
 
 ## What the port must preserve
 
@@ -335,7 +343,10 @@ attribute and tag count, all 14 combo chains intact, and
 
 **The Code Embed fallback** still runs on `siegcourse.webflow.io/testing` — one
 embed carrying the CDN `<link>`, the markup and the CDN `<script>` (the contents
-of `webflow/htmltoflow.html`, 17.8k chars, under Webflow's 50k limit). Keep it.
+of `webflow/htmltoflow.html` at the time, 17.8k chars). Since v1.11.0 that file
+carries the two inline embeds instead of CDN links: 45.4k chars, still under
+the 50k limit (`tools/regen.py` warns if it ever goes over). The sandbox copy
+still points at jsDelivr; it is not a Hackuity site.
 
 Two routes that do **not** work, both measured (NOTES § 10.6 and § 11):
 

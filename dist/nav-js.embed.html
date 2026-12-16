@@ -1,0 +1,430 @@
+<script>
+/* Hackuity navbar v1.11.0 · nav.js */
+(function (boot) {
+if (document.readyState === 'loading') {
+document.addEventListener('DOMContentLoaded', boot, { once: true });
+} else {
+boot();
+}
+})(function () {
+'use strict';
+var CLS = {
+open:       'nv-is-open',
+active:     'nv-is-active',
+drilled:    'nv-is-drilled',
+scrollable: 'nv-is-scrollable',
+scrolled:   'nv-is-scrolled',
+revealed:   'nv-is-revealed',
+enter:      'nv-is-enter',
+leave:      'nv-is-leave',
+out:        'nv-is-out'
+};
+var HOVER_IN  = 90;
+var HOVER_OUT = 200;
+var MIN_H     = 160;
+var GAP_EDGE  = 40;
+var GAP_LOGO  = 16;
+var RESIZE_MS = 120;
+var el = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+var all = function (sel, ctx) {
+return Array.prototype.slice.call((ctx || document).querySelectorAll(sel));
+};
+var hook = function (name) { return '[data-nav-el="' + name + '"]'; };
+var root  = document.documentElement;
+var nav   = el(hook('root'));
+if (!nav) return;
+var shell    = el(hook('shell'), nav) || nav;
+var bar      = el(hook('bar'), nav);
+var body     = el(hook('body'), nav);
+var panelsEl = el(hook('panels'), nav);
+var menuBtn  = el(hook('toggle'), nav);
+var btnLabel = el(hook('toggle-label'), nav);
+var scrim    = el(hook('scrim'));
+var logo     = el(hook('logo-standalone'));
+var items    = all(hook('item') + '[data-nav-panel]', nav);
+var panels   = all(hook('panel'), nav);
+if (!bar || !body || !panelsEl) return;
+var activePanel = null;
+var drawerOpen  = false;
+var hoverTimer  = null;
+var scrollY     = 0;
+function cssNum(name, fallback) {
+var v = parseFloat(getComputedStyle(root).getPropertyValue(name));
+return isNaN(v) ? fallback : v;
+}
+function mode() {
+var w = window.innerWidth;
+if (w > cssNum('--nv-bp-tablet', 1279)) return 'desktop';
+return w > cssNum('--nv-bp-mobile', 767) ? 'tablet' : 'mobile';
+}
+function cssMs(name, fallback) {
+var raw = getComputedStyle(root).getPropertyValue(name).trim();
+var n = parseFloat(raw);
+if (isNaN(n)) return fallback;
+return /ms$/.test(raw) ? n : n * 1000;
+}
+function cssPx(name, fallback) {
+var raw = getComputedStyle(root).getPropertyValue(name).trim();
+var n = parseFloat(raw);
+if (isNaN(n)) return fallback;
+if (/vh$/.test(raw))     return n / 100 * window.innerHeight;
+if (/vw$/.test(raw))     return n / 100 * window.innerWidth;
+if (/%$/.test(raw))      return n / 100 * window.innerHeight;
+if (/r?em$/.test(raw))   return n * (parseFloat(getComputedStyle(root).fontSize) || 16);
+if (/px$/.test(raw))     return n;
+if (/[a-z]$/i.test(raw)) return fallback;
+return n;
+}
+function sizer()    { return mode() === 'desktop' ? panelsEl : body; }
+function scroller() { return mode() === 'mobile'  ? body : panelsEl; }
+function naturalHeight(node) {
+var prevH = node.style.height;
+var prevT = node.style.transition;
+node.style.transition = 'none';
+node.style.height = 'auto';
+var h = node.scrollHeight;
+node.style.height = prevH;
+void node.offsetWidth;
+node.style.transition = prevT;
+return h;
+}
+function maxHeight() {
+var rect = bar.getBoundingClientRect();
+var tuck = cssNum('--nv-panel-tuck', 20);
+if (mode() === 'mobile') {
+var floorY = rect.top + tuck;
+var ceilY  = GAP_LOGO;
+if (logo) {
+var lr = logo.getBoundingClientRect();
+if (lr.height > 0 && lr.bottom > 0) ceilY = Math.max(ceilY, lr.bottom + GAP_LOGO);
+}
+return Math.max(MIN_H, floorY - ceilY);
+}
+return Math.max(MIN_H, window.innerHeight - GAP_EDGE - (rect.bottom - tuck));
+}
+function applyHeight() {
+var node = sizer();
+var sc   = scroller();
+var open = mode() === 'desktop' ? !!activePanel : drawerOpen;
+if (panelsEl !== node) panelsEl.style.height = '';
+if (body     !== node) body.style.height = '';
+if (panelsEl !== sc)   panelsEl.classList.remove(CLS.scrollable);
+if (body     !== sc)   body.classList.remove(CLS.scrollable);
+if (!open) {
+node.style.height = '0px';
+sc.classList.remove(CLS.scrollable);
+return;
+}
+var want = naturalHeight(node);
+if (mode() === 'desktop' && activePanel) {
+var live = panelByKey(activePanel);
+if (live) want = Math.ceil(live.getBoundingClientRect().height) || want;
+}
+var cap  = maxHeight();
+sc.classList.toggle(CLS.scrollable, want > cap);
+node.style.height = Math.min(want, cap) + 'px';
+sc.scrollTop = 0;
+}
+var byKey = {};
+panels.forEach(function (p) { byKey[p.getAttribute('data-nav-panel')] = p; });
+var order = {};
+items.forEach(function (li, i) { order[li.getAttribute('data-nav-panel')] = i; });
+var leavers = [];
+var SWAP_TAIL = 120;
+function panelByKey(k) { return k ? (byKey[k] || null) : null; }
+function finalizeLeaver(p) {
+clearTimeout(p._nvLeaveTimer);
+p._nvLeaveTimer = null;
+p.classList.remove(CLS.leave, CLS.out);
+p.hidden = p.getAttribute('data-nav-panel') !== activePanel;
+var i = leavers.indexOf(p);
+if (i > -1) leavers.splice(i, 1);
+}
+function finalizeLeavers() {
+leavers.slice().forEach(finalizeLeaver);
+}
+function startLeave(p) {
+p.hidden = false;
+p.classList.remove(CLS.enter);
+p.classList.add(CLS.leave);
+void p.offsetWidth;
+p.classList.add(CLS.out);
+leavers.push(p);
+p._nvLeaveTimer = setTimeout(function () { finalizeLeaver(p); },
+cssMs('--nv-swap-out-dur', 180) + SWAP_TAIL);
+}
+function startEnter(p) {
+p.hidden = false;
+p.classList.remove(CLS.leave, CLS.out);
+p.classList.add(CLS.enter);
+void p.offsetWidth;
+requestAnimationFrame(function () { p.classList.remove(CLS.enter); });
+}
+function swapPanels(prev, next) {
+if (prev === next) {
+var same = panelByKey(next);
+if (same) same.hidden = false;
+return;
+}
+finalizeLeavers();
+var dir = 'open';
+if (prev && next) dir = (order[next] > order[prev]) ? 'next' : 'prev';
+else if (prev)    dir = 'close';
+panelsEl.setAttribute('data-nav-swap', dir);
+var out = panelByKey(prev);
+if (out) startLeave(out);
+panels.forEach(function (p) {
+if (p === out) return;
+p.hidden = p.getAttribute('data-nav-panel') !== next;
+});
+var into = panelByKey(next);
+if (into) startEnter(into);
+}
+function setPanel(key, instant) {
+var prev = activePanel;
+activePanel = key;
+if (!instant && mode() === 'desktop') {
+swapPanels(prev, key);
+} else {
+finalizeLeavers();
+panelsEl.removeAttribute('data-nav-swap');
+panels.forEach(function (p) {
+p.hidden = p.getAttribute('data-nav-panel') !== key;
+});
+}
+items.forEach(function (li) {
+var on = li.getAttribute('data-nav-panel') === key;
+li.classList.toggle(CLS.active, on);
+var ctrl = el(hook('link'), li);
+if (ctrl) ctrl.setAttribute('aria-expanded', String(on));
+});
+body.classList.toggle(CLS.drilled, mode() === 'mobile' && !!key);
+shell.classList.toggle(CLS.open, mode() === 'desktop' ? !!key : drawerOpen);
+syncButton();
+applyHeight();
+}
+function clearPanel() { setPanel(null); }
+function syncButton() {
+if (!menuBtn) return;
+var m = mode();
+var state = 'menu';
+if (m === 'mobile')      state = drawerOpen ? (activePanel ? 'back' : 'close') : 'menu';
+else if (m === 'tablet') state = drawerOpen ? 'close' : 'menu';
+menuBtn.setAttribute('data-nav-state', state);
+menuBtn.setAttribute('aria-expanded', String(drawerOpen));
+menuBtn.setAttribute('aria-label',
+state === 'back' ? 'Back' : (state === 'close' ? 'Close menu' : 'Menu'));
+if (btnLabel) btnLabel.textContent = state === 'close' ? 'Close' : 'Menu';
+}
+function lockScroll() {
+scrollY = window.scrollY || 0;
+document.body.style.position = 'fixed';
+document.body.style.top = -scrollY + 'px';
+document.body.style.left = '0';
+document.body.style.right = '0';
+document.body.style.width = '100%';
+}
+function unlockScroll() {
+document.body.style.position = '';
+document.body.style.top = '';
+document.body.style.left = '';
+document.body.style.right = '';
+document.body.style.width = '';
+window.scrollTo(0, scrollY);
+}
+function openDrawer() {
+if (drawerOpen) return;
+drawerOpen = true;
+syncReveal();
+shell.classList.add(CLS.open);
+if (scrim) { scrim.hidden = false; void scrim.offsetWidth; scrim.classList.add(CLS.open); }
+lockScroll();
+trapFocus(true);
+if (mode() === 'tablet' && items.length) setPanel(items[0].getAttribute('data-nav-panel'));
+else setPanel(null);
+}
+function closeDrawer() {
+if (!drawerOpen) return;
+drawerOpen = false;
+shell.classList.remove(CLS.open);
+if (scrim) { scrim.classList.remove(CLS.open); scrim.hidden = true; }
+unlockScroll();
+syncReveal();
+trapFocus(false);
+setPanel(null);
+}
+var trapHandler = null;
+function trapFocus(on) {
+if (trapHandler) { document.removeEventListener('keydown', trapHandler); trapHandler = null; }
+if (!on) return;
+trapHandler = function (e) {
+if (e.key !== 'Tab') return;
+var f = all('a[href],button:not([disabled])', shell).filter(function (n) {
+return n.getClientRects().length > 0;
+});
+if (!f.length) return;
+var first = f[0], last = f[f.length - 1];
+if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+};
+document.addEventListener('keydown', trapHandler);
+}
+if (menuBtn) {
+menuBtn.addEventListener('click', function (e) {
+e.preventDefault();
+if (mode() === 'mobile' && drawerOpen && activePanel) { setPanel(null); return; }
+drawerOpen ? closeDrawer() : openDrawer();
+});
+}
+function hasPage(ctrl) {
+var href = ctrl.getAttribute('href');
+return !!href && href !== '#';
+}
+function focusInto(key) {
+var p = panelByKey(key);
+if (!p) return;
+var f = all('a[href],button:not([disabled])', p).filter(function (n) {
+return n.getClientRects().length > 0;
+});
+if (f.length) f[0].focus({ preventScroll: true });
+}
+var heads = {};
+items.forEach(function (li) {
+var key  = li.getAttribute('data-nav-panel');
+var ctrl = el(hook('link'), li);
+li.addEventListener('mouseenter', function () {
+if (mode() !== 'desktop') return;
+clearTimeout(hoverTimer);
+hoverTimer = setTimeout(function () { setPanel(key); }, HOVER_IN);
+});
+if (!ctrl) return;
+heads[key] = ctrl;
+var press = '';
+ctrl.addEventListener('pointerdown', function (e) { press = e.pointerType || ''; });
+ctrl.addEventListener('click', function (e) {
+var from = press;
+press = '';
+clearTimeout(hoverTimer);
+if (mode() !== 'desktop') { e.preventDefault(); setPanel(key); return; }
+if (!hasPage(ctrl)) {
+e.preventDefault();
+activePanel === key ? clearPanel() : setPanel(key);
+return;
+}
+if (from === 'touch' && activePanel !== key) { e.preventDefault(); setPanel(key); return; }
+});
+ctrl.addEventListener('keydown', function (e) {
+press = '';
+if (e.key !== 'ArrowDown' && e.key !== ' ' && e.key !== 'Spacebar') return;
+if (mode() !== 'desktop' && !drawerOpen) return;
+e.preventDefault();
+clearTimeout(hoverTimer);
+setPanel(key);
+if (mode() === 'desktop') focusInto(key);
+});
+});
+function hoverClose() {
+if (mode() !== 'desktop') return;
+clearTimeout(hoverTimer);
+hoverTimer = setTimeout(clearPanel, HOVER_OUT);
+}
+all(hook('item') + ':not([data-nav-panel])', nav).forEach(function (li) {
+li.addEventListener('mouseenter', hoverClose);
+});
+if (bar) bar.addEventListener('mouseover', hoverClose);
+shell.addEventListener('mouseleave', function () {
+if (mode() !== 'desktop') return;
+clearTimeout(hoverTimer);
+hoverTimer = setTimeout(clearPanel, HOVER_OUT);
+});
+shell.addEventListener('focusout', function (e) {
+if (mode() !== 'desktop' || !activePanel) return;
+if (e.relatedTarget && !shell.contains(e.relatedTarget)) clearPanel();
+});
+if (scrim) scrim.addEventListener('click', closeDrawer);
+document.addEventListener('keydown', function (e) {
+if (e.key !== 'Escape') return;
+if (drawerOpen) {
+if (mode() === 'mobile' && activePanel) { setPanel(null); return; }
+closeDrawer();
+if (menuBtn) menuBtn.focus();
+} else if (activePanel) {
+var head   = heads[activePanel];
+var inside = nav.contains(document.activeElement);
+clearPanel();
+if (inside && head) head.focus();
+}
+});
+body.addEventListener('click', function (e) {
+if (!e.target.closest) return;
+var a = e.target.closest('a[href]');
+if (!a || !drawerOpen) return;
+if (a.closest(hook('item') + '[data-nav-panel]')) return;
+closeDrawer();
+});
+document.addEventListener('click', function (e) {
+if (mode() === 'desktop' && activePanel && !nav.contains(e.target)) clearPanel();
+});
+var lastMode = mode();
+var resizeTimer = null;
+window.addEventListener('resize', function () {
+clearTimeout(resizeTimer);
+resizeTimer = setTimeout(function () {
+var m = mode();
+if (m !== lastMode) {
+lastMode = m;
+drawerOpen = false;
+shell.classList.remove(CLS.open);
+if (scrim) { scrim.classList.remove(CLS.open); scrim.hidden = true; }
+unlockScroll();
+trapFocus(false);
+setPanel(null, true);
+} else {
+applyHeight();
+}
+revealAt = revealHyst = null;
+syncReveal();
+syncButton();
+}, RESIZE_MS);
+});
+if (window.visualViewport) {
+window.visualViewport.addEventListener('resize', function () {
+if (drawerOpen || activePanel) applyHeight();
+});
+}
+var revealed   = false;
+var revealAt   = null;
+var revealHyst = null;
+function setRevealed(on) {
+if (on === revealed) return;
+revealed = on;
+nav.classList.toggle(CLS.revealed, on);
+}
+function syncReveal() {
+if (drawerOpen) { setRevealed(true); return; }
+if (revealAt   === null) revealAt   = cssPx('--nv-reveal-at', window.innerHeight / 2);
+if (revealHyst === null) revealHyst = cssPx('--nv-reveal-hyst', 40);
+setRevealed((window.scrollY || 0) >= (revealed ? revealAt - revealHyst : revealAt));
+}
+var ticking = false;
+window.addEventListener('scroll', function () {
+if (ticking) return;
+ticking = true;
+requestAnimationFrame(function () {
+nav.classList.toggle(CLS.scrolled, (window.scrollY || 0) > 8);
+syncReveal();
+ticking = false;
+});
+}, { passive: true });
+panels.forEach(function (p) { p.hidden = true; });
+syncButton();
+(function () {
+var prev = nav.style.transition;
+nav.style.transition = 'none';
+syncReveal();
+void nav.offsetWidth;
+nav.style.transition = prev;
+})();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyHeight);
+});
+</script>

@@ -4,7 +4,7 @@
     python3 tools/regen.py
 
   embed.html                        demo host page — nav.html spliced in
-  webflow/htmltoflow.html           CDN <link> + markup + CDN <script>
+  webflow/htmltoflow.html           markup + the two inline embeds from dist/
   webflow/navbar.webflow.json       Designer paste payload (4 roots)
   webflow/navbar.webflow.singleroot.json   same, wrapped in one div
   webflow-paste-extension/payload/  both payloads, copied in
@@ -15,7 +15,10 @@ point of doing it here is that they cannot drift from nav.html again.
 import copy, json, pathlib, re, subprocess, sys, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CDN  = "https://cdn.jsdelivr.net/gh/KrishnaKantTech/Hackuity_navbar@{tag}/{f}"
+
+# dist/ first: htmltoflow.html carries the inline embeds, not CDN links.
+subprocess.run([sys.executable, str(ROOT / "tools" / "build.py")], check=True,
+               stdout=subprocess.DEVNULL)
 
 nav = (ROOT / "nav.html").read_text()
 tag = re.search(r"nav\.html\s+·\s+(v[\d.]+)", nav).group(1)
@@ -27,12 +30,15 @@ _, main, tail = rest.partition('<main id="main"')
 (ROOT / "embed.html").write_text(f"{head}<body>\n\n{nav.strip()}\n\n{main}{tail}")
 
 # ── webflow/htmltoflow.html ─────────────────────────────────────────────────
+# Same order as the live site: markup, then the script embed, then the CSS.
 body = nav.split("-->", 1)[1].strip()          # drop the header comment block
-(ROOT / "webflow" / "htmltoflow.html").write_text(
-    f'<link rel="stylesheet" href="{CDN.format(tag=tag, f="nav.css")}">\n\n'
-    f'{body}\n\n'
-    f'<script defer src="{CDN.format(tag=tag, f="nav.js")}"></script>\n'
-)
+h2f = (f'{body}\n\n'
+       f'{(ROOT / "dist" / "nav-js.embed.html").read_text()}'
+       f'{(ROOT / "dist" / "nav-css.embed.html").read_text()}')
+(ROOT / "webflow" / "htmltoflow.html").write_text(h2f)
+if len(h2f) > 50_000:
+    print(f"note: webflow/htmltoflow.html is {len(h2f):,} chars — over one Code "
+          f"Embed's 50,000 limit, so split it across embeds if you ever paste it")
 # ── webflow paste payloads ──────────────────────────────────────────────────
 full = ROOT / "webflow" / "navbar.webflow.json"
 subprocess.run([sys.executable, str(ROOT / "tools" / "nav-to-webflow.py"), str(full)],

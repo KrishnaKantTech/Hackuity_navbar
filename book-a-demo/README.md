@@ -33,6 +33,9 @@ RevenueHero scripts). It must sit inside that embed: it hides its own parent box
 `form-embed.html` is the whole embed (the live code, copied verbatim on 2026-12-17,
 plus the fix), ready to paste over the current one.
 
+Status: pasted into the Designer on 2026-12-17 (Code Embed `d879172b-5515-c7f2-46e7-c37097268835`)
+through the Webflow MCP and read back. Not published.
+
 ## Tested (Chrome, 2026-12-17, no real form submission)
 
 - Live page with the fix injected: simulated thank-you state, left the page, pressed

@@ -45,10 +45,21 @@ through the Webflow MCP and read back. Not published.
   gone.
 - Not tested: Safari / iOS Safari, Firefox (both fire `pageshow` with `persisted`).
 
-## Open: HubSpot pre-fill
+## Empty fields (no pre-fill)
 
-The reloaded form can still show the visitor's first name, last name and email.
-That is not the Back button: HubSpot fills known values for returning contacts
-(it reads the `hubspotutk` cookie). Seen on the live page in a browser that has
-submitted before. For a truly empty form, turn off "Pre-populate fields with known
-values" in the HubSpot form's options. No code change needed.
+After the reload the form still showed the visitor's first name, last name and
+email. That was HubSpot, not the Back button: for a returning contact (known by the
+`hubspotutk` cookie) the form definition comes back with their known values and the
+form fills them in.
+
+Fix: `ignoreCurrentValues: true` in `hbspt.forms.create`. It is one of the options
+HubSpot's v2 embed accepts; when set, the embed drops the known values before it
+builds the form. Hidden fields keep their form defaults (lead source stays
+"Demand Capture"), and the tracking cookie is still sent with the submission, so
+attribution is unchanged.
+
+Tested on the live page in a browser that HubSpot knows (2026-12-17): the same form
+without the option was pre-filled, with the option first name, last name and email
+were empty. Lead source was "Demand Capture" in both.
+
+Status: in the Designer on 2026-12-17, not published.

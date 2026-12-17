@@ -1,0 +1,15 @@
+<script>
+  /* Back / Forward button: the browser can restore this page from memory
+     exactly as the visitor left it (thank-you message, open scheduler).
+     When that happens, reload it so the visitor gets a fresh, empty form. */
+  (function () {
+    var box = document.currentScript && document.currentScript.parentNode;
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      if (box) box.style.visibility = 'hidden';      // no flash of the old thank-you
+      var rh = document.getElementById('rh-dialog'); // RevenueHero scheduler, if left open
+      if (rh) rh.style.display = 'none';
+      window.location.reload();
+    });
+  })();
+</script>

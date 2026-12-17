@@ -1,0 +1,36 @@
+<script charset="utf-8" type="text/javascript" src="//js-eu1.hsforms.net/forms/embed/v2.js"></script>
+<script>
+  hbspt.forms.create({ portalId: '25759981', formId: '1472d377-c25a-4b73-b461-40d0f52c9ea5', region: 'eu1', sfdcCampaignId: '701Jv00001Dt8TBIAZ' });
+</script>
+
+
+<script type="text/javascript" src="https://assets.revenuehero.io/scheduler.min.js"></script>
+<script type="text/javascript">
+  window.hero = new RevenueHero({ routerId: '7175' });
+  hero.schedule('hsForm_1472d377-c25a-4b73-b461-40d0f52c9ea5');
+</script>
+
+<!-- <script charset="utf-8" type="text/javascript" src="//js-eu1.hsforms.net/forms/embed/v2.js"></script>
+<script>
+  hbspt.forms.create({
+    region: 'eu1',
+    portalId: '25759981',
+    formId: '0c47be20-4929-4cdb-926a-e7bf2f0107b7',
+  });
+</script> -->
+
+<script>
+  /* Back / Forward button: the browser can restore this page from memory
+     exactly as the visitor left it (thank-you message, open scheduler).
+     When that happens, reload it so the visitor gets a fresh, empty form. */
+  (function () {
+    var box = document.currentScript && document.currentScript.parentNode;
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      if (box) box.style.visibility = 'hidden';      // no flash of the old thank-you
+      var rh = document.getElementById('rh-dialog'); // RevenueHero scheduler, if left open
+      if (rh) rh.style.display = 'none';
+      window.location.reload();
+    });
+  })();
+</script>
